@@ -47,7 +47,7 @@ class SmoothedMovingAverage < ApplicationRecord
     range_position = start_smma.range_position
     value = start_smma.value
 
-    Ohlc.where(asset_pair:, range_position: (range_position + 1)..).by_duration(duration).in_batches do |ohlcs|
+    Ohlc.where(asset_pair:, range_position: (range_position + 1)..).by_duration(duration).in_batches(of: 50) do |ohlcs|
       records = ohlcs.map do |ohlc|
         value = ((value * (interval - 1)) + ohlc.hl2) / interval
         range_position += 1
