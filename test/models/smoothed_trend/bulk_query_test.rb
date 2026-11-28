@@ -4,7 +4,6 @@ require 'test_helper'
 
 class SmoothedTrend::BulkQueryTest < ActiveSupport::TestCase
   # Helper method to create an OHLC (SmoothedTrend requires this)
-  # rubocop:disable Metrics/ParameterLists
   def create_test_ohlc(asset_pair:, iso8601_duration:, range_position:, high: 100, low: 90,
                        open: 95, close: 98, volume: 1000)
     Ohlc.create!(
@@ -18,10 +17,9 @@ class SmoothedTrend::BulkQueryTest < ActiveSupport::TestCase
       volume:
     )
   end
-  # rubocop:enable Metrics/ParameterLists
 
   # Helper method to create a complete set of SMMAs for a position
-  # rubocop:disable Metrics/MethodLength
+  # rubocop:disable-next Metrics/MethodLength
   def create_smma_set(asset_pair:, iso8601_duration:, range_position:,
                       values: { 16 => 100.0, 19 => 98.0, 25 => 96.0, 28 => 94.0 })
     # Ensure OHLC exists first (SMMAs have a foreign key constraint)
@@ -39,10 +37,9 @@ class SmoothedTrend::BulkQueryTest < ActiveSupport::TestCase
       )
     end
   end
-  # rubocop:enable Metrics/MethodLength
 
   # Helper method to create a SmoothedTrend
-  # rubocop:disable Metrics/MethodLength
+  # rubocop:disable-next Metrics/MethodLength
   def create_smoothed_trend(asset_pair:, iso8601_duration:, range_position:, trend: 'bullish', flip: true)
     # Ensure OHLC exists first
     create_test_ohlc(asset_pair:, iso8601_duration:, range_position:) unless Ohlc.exists?(
@@ -59,7 +56,6 @@ class SmoothedTrend::BulkQueryTest < ActiveSupport::TestCase
       flip:
     )
   end
-  # rubocop:enable Metrics/MethodLength
 
   test '#last_trend returns the most recent SmoothedTrend by range_position' do
     asset_pair = asset_pairs(:atomusd)

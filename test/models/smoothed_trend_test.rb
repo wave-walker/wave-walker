@@ -4,10 +4,8 @@ require 'test_helper'
 
 class SmoothedTrendTest < ActiveSupport::TestCase
   # Helper method to create test OHLC data
-  # rubocop:disable Metrics/ParameterLists
   def create_test_ohlc(asset_pair:, iso8601_duration:, range_position:, high: 100, low: 90, open: 95, close: 98,
                        volume: 1000)
-    # rubocop:enable Metrics/ParameterLists
     Ohlc.create!(
       asset_pair:,
       iso8601_duration:,
