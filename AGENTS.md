@@ -12,3 +12,23 @@ same issue.
 - Keep changes minimal and scoped to the task
 - If tests are requested, run the smallest relevant scope
 - Use `bin/rails` scripts (not `bundle exec rails`) when possible
+
+## Coding conventions
+
+These rules adapt [thoughtbot’s Rails AI rules](https://github.com/thoughtbot/guides/tree/main/rails/ai-rules) for Wave Walker. Use Minitest and fixtures here. The data processing rules are specific to this project.
+
+Write tests first for behavior changes. Follow the domain rules even when nearby legacy code uses service objects.
+
+Before writing or reviewing code, always read these rules:
+
+- [Code comments](docs/agent-rules/comments.md)
+- [Security](docs/agent-rules/security.md)
+
+Read and apply every additional rule set relevant to the change:
+
+- [Models and domain objects](docs/agent-rules/models.md)
+- [Controllers](docs/agent-rules/controllers.md)
+- [Views](docs/agent-rules/views.md)
+- [Database and migrations](docs/agent-rules/database.md)
+- [Data processing](docs/agent-rules/data-processing.md)
+- [Testing](docs/agent-rules/testing.md)
