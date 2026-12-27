@@ -34,7 +34,7 @@ class OhlcService
 
   def range_position = range.position
   def duration = range.duration
-  def trades = @trades ||= asset_pair.trades.where(created_at: range).load
+  def trades = @trades ||= asset_pair.trades.where(created_at: range).in_market_order.load
   def open = trades.first&.price || previous_close
   def close = trades.last&.price || previous_close
   def high = trades.map(&:price).max || previous_close

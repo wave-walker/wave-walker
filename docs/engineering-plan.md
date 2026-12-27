@@ -27,13 +27,13 @@ For each behavior change, write a failing Minitest first, confirm the failure, t
 
 ## 3. Make candle prices deterministic
 
-[OHLC generation](../app/services/ohlc_service.rb) takes the first and last trades from a loaded collection without specifying order.
+Completed in `9d3e41d`. [OHLC generation](../app/services/ohlc_service.rb) orders trades within each asset pair by market timestamp, then by ascending Kraken trade ID.
 
-- [ ] Test trades whose IDs and insertion order disagree with market time. Include identical timestamps, empty intervals and trades on interval boundaries.
-- [ ] Order by market timestamp and use trade ID to break ties. Verify the tie-break rule against the imported data.
-- [ ] Compare candles generated in one batch and across a boundary with an empty interval.
+- [x] Test trades whose IDs and insertion order disagree with market time. Include identical timestamps, empty intervals and trades on interval boundaries.
+- [x] Order by market timestamp and use trade ID to break ties. Verify the tie-break rule against the imported data.
+- [x] Compare candles generated in one batch and across a boundary with an empty interval.
 
-**Done when** the same trade history always produces the expected open, high, low, close and volume, regardless of insertion order or batch size.
+**Verified** in the [candle tests](../test/services/ohlc_service_test.rb). Imported trades with tied timestamps open at 10 and close at 12. Single and split batches produce identical prices and volumes across an empty interval.
 
 ## 4. Bound the cost of candle generation
 
