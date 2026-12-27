@@ -20,7 +20,8 @@ class AssetPairTest < ActiveSupport::TestCase
       importing: false,
       base: 'FOO',
       quote: 'ZUSD',
-      cost_decimals: 3
+      cost_decimals: 3,
+      lot_decimals: 8
     )
 
     asset_pair.backtests.update_all(usd_volume: 0) # rubocop:disable Rails/SkipsModelValidations
@@ -39,7 +40,8 @@ class AssetPairTest < ActiveSupport::TestCase
         importing: false,
         base: 'FOO',
         quote: 'ZUSD',
-        cost_decimals: 3
+        cost_decimals: 3,
+        lot_decimals: 8
       )
     end
   end

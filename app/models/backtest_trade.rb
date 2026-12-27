@@ -11,5 +11,5 @@ class BacktestTrade < ApplicationRecord
 
   enum :action, { buy: 'buy', sell: 'sell' }
 
-  def value = price * volume
+  def value = settled_value || (price * volume)
 end

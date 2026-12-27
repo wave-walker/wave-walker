@@ -3,6 +3,63 @@
 require 'test_helper'
 
 class BacktestServiceTest < ActiveSupport::TestCase
+  test 'does not charge a fee when the budget cannot buy a single lot' do
+    backtest = backtests(:atom)
+    backtest.update!(usd_volume: 1)
+    ohlc = ohlcs(:atom20230101)
+    ohlc.close = 2_000_000
+    trend = SmoothedTrend.new(trend: :bullish, flip: true, range_position: ohlc.range_position, ohlc:)
+
+    BacktestService.call(backtest:, smoothed_trends: [trend])
+
+    assert_empty backtest.reload.backtest_trades
+    assert_equal 1, backtest.usd_volume
+  end
+
+  test 'keeps unspent USD across repeated bullish flips and a complete sale' do
+    backtest = backtests(:atom)
+    backtest.update!(usd_volume: 100)
+    backtest.asset_pair.update!(lot_decimals: 2)
+    first = ohlcs(:atom20221201)
+    second = ohlcs(:atom20221202)
+    third = ohlcs(:atom20221203)
+    trends = [first, second, third].map do |ohlc|
+      ohlc.update!(close: 100)
+      SmoothedTrend.new(trend: :bullish, flip: true, range_position: ohlc.range_position, ohlc:)
+    end
+    trends.last.trend = :neutral
+    trends << trends.last
+
+    BacktestService.call(backtest:, smoothed_trends: trends)
+    trades = backtest.reload.backtest_trades.reorder(:range_position)
+
+    assert_equal %w[buy sell], trades.map(&:action)
+    assert_equal ['0.96'.to_d, '0.96'.to_d], trades.map(&:volume)
+    assert_equal [2, '1.8816'.to_d], trades.map(&:fee)
+    assert_equal '92.2784'.to_d, backtest.usd_volume
+    assert_equal 0, backtest.token_volume
+  end
+
+  test 'credits net USD for a small BTC sale and records all tokens sold' do
+    pair = asset_pairs(:btcusd)
+    backtest = pair.backtests.create!(duration: 1.day)
+    backtest.update!(usd_volume: 0, token_volume: '0.00010')
+    ohlc = ohlcs(:atom20230101).dup
+    ohlc.update!(asset_pair: pair, close: 100_000, range_position: 1, duration: 1.day)
+    trend = SmoothedTrend.new(trend: :neutral, flip: true, range_position: 1, ohlc:)
+
+    BacktestService.call(backtest:, smoothed_trends: [trend])
+    trade = backtest.reload.backtest_trades.sole
+
+    assert_equal '9.604'.to_d, backtest.usd_volume
+    assert_equal 0, backtest.token_volume
+    assert_equal '9.604'.to_d, backtest.current_value
+    assert_equal '0.196'.to_d, trade.fee
+    assert_equal '0.00010'.to_d, trade.volume
+    assert_equal 98_000, trade.price
+    assert_equal backtest.usd_volume, trade.value
+  end
+
   test 'trades on a bullish trend flip' do
     ohlc = ohlcs(:atom20230101)
     ohlc.update!(close: 100)
@@ -47,7 +104,8 @@ class BacktestServiceTest < ActiveSupport::TestCase
     assert_equal trade.iso8601_duration, backtest.iso8601_duration
     assert_equal trade.range_position, ohlc.range_position
     assert_equal 'sell', trade.action
-    assert_equal trade.volume, 980
+    assert_equal 1000, trade.volume
+    assert_equal 96_040, backtest.reload.usd_volume
     assert_equal trade.fee, 1960
     assert_equal trade.price, 98
   end

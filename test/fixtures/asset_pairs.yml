@@ -6,6 +6,7 @@ atomusd:
   base: ATOM
   quote: ZUSD
   cost_decimals: 6
+  lot_decimals: 6
 btcusd:
   id: 2
   name: BTCUSD
@@ -14,3 +15,4 @@ btcusd:
   base: XXBT
   quote: ZUSD
   cost_decimals: 5
+  lot_decimals: 7
