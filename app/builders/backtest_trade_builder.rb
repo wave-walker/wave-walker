@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 class BacktestTradeBuilder
-  SLIPPAGE = 0.02
-  FEE = 0.02
+  SLIPPAGE = BigDecimal('0.02')
+  FEE = BigDecimal('0.02')
 
   def self.build(**) = new(**).build
 
@@ -35,21 +35,21 @@ class BacktestTradeBuilder
   def cost_decimals = backtest.asset_pair.cost_decimals
   def usd_volume = backtest.usd_volume
   def token_volume = backtest.token_volume
-  # TODO: This must be rounded by the token decimal
-  def volume = (totoal_volume * (1 - FEE)).round(cost_decimals)
-  def fee = (totoal_volume * price * FEE).round(cost_decimals)
+
+  def volume
+    return token_volume unless buy?
+
+    ((usd_volume - fee) / price).floor(backtest.asset_pair.lot_decimals)
+  end
+
+  def fee
+    basis = buy? ? usd_volume : token_volume * price
+    (basis * FEE).round(cost_decimals)
+  end
 
   def price
     return ohlc.close * (1 + SLIPPAGE) if buy?
 
     ohlc.close * (1 - SLIPPAGE)
-  end
-
-  def totoal_volume
-    if buy?
-      usd_volume / price
-    else
-      token_volume
-    end
   end
 end

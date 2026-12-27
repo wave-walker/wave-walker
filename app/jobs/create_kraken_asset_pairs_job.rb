@@ -9,11 +9,19 @@ class CreateKrakenAssetPairsJob < ApplicationJob
     usd_asset_pairs = fetch_usd_asset_pairs
     return if usd_asset_pairs.empty?
 
+    usd_asset_pairs.each { |params| validate_precision!(params) }
     mark_missing_usd_pairs(usd_asset_pairs)
     upsert_usd_pairs(usd_asset_pairs)
   end
 
   private
+
+  def validate_precision!(params)
+    %w[cost_decimals lot_decimals].each do |field|
+      value = params[field]
+      raise ArgumentError, "Invalid #{field}" unless value.is_a?(Integer) && value >= 0
+    end
+  end
 
   def usd_pair?(params)
     params.fetch('quote') == USD_QUOTE || params.fetch('altname').end_with?('USD')
@@ -43,7 +51,7 @@ class CreateKrakenAssetPairsJob < ApplicationJob
       asset_pair = AssetPair.find_or_initialize_by(name_on_exchange:)
       asset_pair.update!(
         name:,
-        **params.slice('base', 'quote', 'cost_decimals'),
+        **params.slice('base', 'quote', 'cost_decimals', 'lot_decimals'),
         missing_on_exchange_at: nil
       )
     end

@@ -1,9 +1,5 @@
 CREATE TABLE "active_storage_blobs" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "byte_size" bigint NOT NULL, "checksum" varchar, "content_type" varchar, "created_at" datetime(6) NOT NULL, "filename" varchar NOT NULL, "key" varchar NOT NULL, "metadata" text, "service_name" varchar NOT NULL);
 CREATE UNIQUE INDEX "index_active_storage_blobs_on_key" ON "active_storage_blobs" ("key") /*application='WaveWalker'*/;
-CREATE TABLE "asset_pairs" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "base" varchar NOT NULL, "cost_decimals" integer NOT NULL, "created_at" datetime(6) NOT NULL, "imported_until" datetime(6), "importing" boolean DEFAULT FALSE NOT NULL, "missing_on_exchange_at" datetime(6), "name" varchar NOT NULL, "name_on_exchange" varchar NOT NULL, "quote" varchar NOT NULL, "updated_at" datetime(6) NOT NULL);
-CREATE INDEX "index_asset_pairs_on_missing_on_exchange_at" ON "asset_pairs" ("missing_on_exchange_at") /*application='WaveWalker'*/;
-CREATE UNIQUE INDEX "index_asset_pairs_on_name" ON "asset_pairs" ("name") /*application='WaveWalker'*/;
-CREATE UNIQUE INDEX "index_asset_pairs_on_name_on_exchange" ON "asset_pairs" ("name_on_exchange") /*application='WaveWalker'*/;
 CREATE TABLE "active_storage_attachments" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "blob_id" bigint NOT NULL, "created_at" datetime(6) NOT NULL, "name" varchar NOT NULL, "record_id" bigint NOT NULL, "record_type" varchar NOT NULL, CONSTRAINT "fk_rails_c3b3935057"
 FOREIGN KEY ("blob_id")
   REFERENCES "active_storage_blobs" ("id")
@@ -15,7 +11,7 @@ FOREIGN KEY ("blob_id")
   REFERENCES "active_storage_blobs" ("id")
 );
 CREATE UNIQUE INDEX "index_active_storage_variant_records_uniqueness" ON "active_storage_variant_records" ("blob_id", "variation_digest") /*application='WaveWalker'*/;
-CREATE TABLE "backtest_trades" ("action" varchar NOT NULL, "asset_pair_id" bigint NOT NULL, "created_at" datetime(6) NOT NULL, "fee" decimal NOT NULL, "iso8601_duration" varchar NOT NULL, "price" decimal NOT NULL, "range_position" bigint NOT NULL, "updated_at" datetime(6) NOT NULL, "volume" decimal NOT NULL, PRIMARY KEY ("asset_pair_id", "iso8601_duration", "range_position"), CONSTRAINT "fk_rails_9b81f437e7"
+CREATE TABLE "backtest_trades" ("action" varchar NOT NULL, "asset_pair_id" bigint NOT NULL, "created_at" datetime(6) NOT NULL, "fee" decimal NOT NULL, "iso8601_duration" varchar NOT NULL, "price" decimal NOT NULL, "range_position" bigint NOT NULL, "updated_at" datetime(6) NOT NULL, "volume" decimal NOT NULL, "settled_value" decimal /*application='WaveWalker'*/, PRIMARY KEY ("asset_pair_id", "iso8601_duration", "range_position"), CONSTRAINT "fk_rails_9b81f437e7"
 FOREIGN KEY ("asset_pair_id")
   REFERENCES "asset_pairs" ("id")
 , CONSTRAINT "fk_rails_d36505435c"
@@ -55,7 +51,13 @@ CREATE TABLE "ar_internal_metadata" ("key" varchar NOT NULL PRIMARY KEY, "value"
 CREATE VIEW ohlc_statuses AS SELECT asset_pair_id, iso8601_duration, MAX(range_position) AS latest_range_position FROM ohlcs GROUP BY asset_pair_id, iso8601_duration
 /* ohlc_statuses(asset_pair_id,iso8601_duration,latest_range_position) */;
 /* ohlc_statuses(asset_pair_id,iso8601_duration,latest_range_position) */
+CREATE TABLE "asset_pairs" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "base" varchar NOT NULL, "cost_decimals" integer NOT NULL, "created_at" datetime(6) NOT NULL, "imported_until" datetime(6), "importing" boolean DEFAULT FALSE NOT NULL, "missing_on_exchange_at" datetime(6), "name" varchar NOT NULL, "name_on_exchange" varchar NOT NULL, "quote" varchar NOT NULL, "updated_at" datetime(6) NOT NULL, "lot_decimals" integer NOT NULL);
+CREATE INDEX "index_asset_pairs_on_missing_on_exchange_at" ON "asset_pairs" ("missing_on_exchange_at") /*application='WaveWalker'*/;
+CREATE UNIQUE INDEX "index_asset_pairs_on_name" ON "asset_pairs" ("name") /*application='WaveWalker'*/;
+CREATE UNIQUE INDEX "index_asset_pairs_on_name_on_exchange" ON "asset_pairs" ("name_on_exchange") /*application='WaveWalker'*/;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261227124423'),
+('20261227124226'),
 ('20260428204905'),
 ('20260323222400'),
 ('20260223174500'),

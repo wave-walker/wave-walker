@@ -15,7 +15,7 @@ class BacktestTradeBuilderTest < ActiveSupport::TestCase
       asset_pair_id: 1,
       iso8601_duration: 'P1D',
       fee: 100,
-      volume: 48.039216,
+      volume: 48.039215,
       price: 102,
       action: :buy,
       range_position: 19_358
@@ -34,7 +34,7 @@ class BacktestTradeBuilderTest < ActiveSupport::TestCase
       asset_pair_id: 1,
       iso8601_duration: 'P1D',
       fee: 73.5,
-      volume: 24.5,
+      volume: 25,
       price: 147,
       action: :sell,
       range_position: 19_358
