@@ -61,7 +61,8 @@ Completed. [SmoothedTrend::SMMA_INTERVALS](../app/models/smoothed_trend.rb) maps
 ## 6. Verify recovery and rebuild historical results
 
 - [x] Verify the [hourly pipeline](../test/integration/market_data_pipeline_test.rb) from a synthetic Kraken response through settlement. The current simulation considers a candle complete when imports reach 10 seconds past its end. It prices a signal at that same candle’s close with 2% adverse slippage and a 2% USD fee. This records the current assumption for the timing review in 6.4.
-- [ ] Compare uninterrupted, repeated and interrupted runs. Simulate a failed write and verify that progress and results roll back together for the affected pair and duration.
+- [x] Replay the same six trades from the saved import cursor. Verify that trades, hourly candles, moving averages, trends, simulated trades, balances and processing positions remain unchanged.
+- [ ] Compare uninterrupted and interrupted runs. Simulate a failed write and verify that progress and results roll back together for the affected pair and duration.
 - [ ] Verify that adding future trades cannot change earlier completed decisions.
 - [ ] Back up existing data and rehearse a restore. Rebuild affected candles, indicators and backtests on a copy, then compare results before replacing any published rankings.
 

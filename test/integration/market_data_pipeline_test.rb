@@ -6,20 +6,9 @@ class MarketDataPipelineTest < ActiveJob::TestCase
   test 'hourly signals settle at the signal candle close with slippage and USD fees' do
     pair = asset_pairs(:atomusd)
     backtest = pair.backtests.create!(duration: 1.hour)
-    trades = [
-      ['80', '1', 1000.hours.to_i, 'b', 'l', '', 1],
-      ['90', '2', 1027.hours.to_i, 'b', 'l', '', 2],
-      ['110', '3', 1027.hours.to_i + 1, 'b', 'l', '', 3],
-      ['98', '4', 1027.hours.to_i + 2, 's', 'l', '', 4],
-      ['62', '5', 1028.hours.to_i, 's', 'l', '', 5],
-      ['120', '6', 1029.hours.to_i + 10, 'b', 'l', '', 6]
-    ]
-    stub_request(:get, 'https://api.kraken.com/0/public/Trades?count=1000&pair=ATOMUSD&since=0')
-      .to_return_json(body: { error: [], result: { ATOMUSD: trades, last: '7' } })
+    stub_trade_history(since: 0)
 
-    TradeImportJob.perform_now
-    perform_enqueued_jobs { OhlcJob.perform_now(asset_pair: pair.reload, duration: 1.hour) }
-    BacktestJob.perform_now(backtest)
+    process_history(pair, backtest)
 
     assert_equal 6, pair.trades.count
     candles = Ohlc.where(asset_pair: pair).by_duration(1.hour).order(:range_position)
@@ -44,5 +33,61 @@ class MarketDataPipelineTest < ActiveJob::TestCase
     assert_equal 0, backtest.token_volume
     assert_equal '5837.725518'.to_d, backtest.usd_volume
     assert_equal '5837.725518'.to_d, backtest.current_value
+  end
+
+  test 'replaying the same trades preserves hourly results and processing progress' do
+    pair = asset_pairs(:atomusd)
+    backtest = pair.backtests.create!(duration: 1.hour)
+    stub_trade_history(since: 0)
+    process_history(pair, backtest)
+    original = snapshot(pair, backtest)
+    assert_equal 2, original.fetch(:ledger).size
+    replay = stub_trade_history(since: 1029.hours.to_i + 10)
+
+    process_history(pair, backtest)
+
+    assert_requested replay, times: 1
+    assert_equal original, snapshot(pair, backtest)
+  end
+
+  private
+
+  def trade_history
+    [
+      ['80', '1', 1000.hours.to_i, 'b', 'l', '', 1],
+      ['90', '2', 1027.hours.to_i, 'b', 'l', '', 2],
+      ['110', '3', 1027.hours.to_i + 1, 'b', 'l', '', 3],
+      ['98', '4', 1027.hours.to_i + 2, 's', 'l', '', 4],
+      ['62', '5', 1028.hours.to_i, 's', 'l', '', 5],
+      ['120', '6', 1029.hours.to_i + 10, 'b', 'l', '', 6]
+    ]
+  end
+
+  def stub_trade_history(since:)
+    stub_request(:get, 'https://api.kraken.com/0/public/Trades')
+      .with(query: { count: 1000, pair: 'ATOMUSD', since: })
+      .to_return_json(body: { error: [], result: { ATOMUSD: trade_history, last: '7' } })
+  end
+
+  def process_history(pair, backtest)
+    TradeImportJob.perform_now
+    perform_enqueued_jobs { OhlcJob.perform_now(asset_pair: pair.reload, duration: 1.hour) }
+    BacktestJob.perform_now(backtest)
+  end
+
+  def hourly_records(model, pair, *order)
+    model.where(asset_pair: pair).by_duration(1.hour).order(:range_position, *order).map(&:attributes)
+  end
+
+  def snapshot(pair, backtest)
+    {
+      imported_until: pair.reload.imported_until,
+      trades: pair.trades.order(:id).map(&:attributes),
+      candles: hourly_records(Ohlc, pair),
+      averages: hourly_records(SmoothedMovingAverage, pair, :interval),
+      backtest: backtest.reload.attributes,
+      trends: backtest.smoothed_trends.order(:range_position).map(&:attributes),
+      ledger: backtest.backtest_trades.map(&:attributes)
+    }
   end
 end
