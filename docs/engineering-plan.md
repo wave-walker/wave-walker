@@ -51,12 +51,12 @@ The 50,000-trade hour increased peak resident memory by 82 MiB before indexing a
 
 ## 5. Define the trend inputs once
 
-[Moving average generation](../app/models/smoothed_moving_average.rb) and [trend interpretation](../app/models/smoothed_trend.rb) define intervals separately. [BulkQuery](../app/models/smoothed_trend/bulk_query.rb) accepts exactly four rows, so an extra indicator can suppress a valid trend.
+Completed. [SmoothedTrend::SMMA_INTERVALS](../app/models/smoothed_trend.rb) maps each role to its interval. Generation, queries and value assignment share that mapping.
 
-- [ ] Define one mapping from trend roles to required intervals. Use it for generation, selection and [value assignment](../app/models/smoothed_trend/smma_values.rb).
-- [ ] Check the required intervals by identity. Test missing inputs, an extra indicator and a flip on the first position of a new batch.
+- [x] Define one mapping from trend roles to required intervals. Use it for generation, selection and [value assignment](../app/models/smoothed_trend/smma_values.rb).
+- [x] Check the required intervals by identity. Test missing inputs, an extra indicator and a flip on the first position of a new batch.
 
-**Done when** unrelated indicators leave trends unchanged, incomplete inputs produce no false signal, and batch boundaries preserve flips.
+**Verified** in the [trend tests](../test/models/smoothed_trend_test.rb). A fifth indicator leaves a bullish signal intact and cannot replace a missing interval. With one position per batch, a bearish reversal flips once and the next bearish position stays unflipped.
 
 ## 6. Verify recovery and rebuild historical results
 

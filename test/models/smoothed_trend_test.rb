@@ -32,6 +32,41 @@ class SmoothedTrendTest < ActiveSupport::TestCase
     end
   end
 
+  test 'carries the previous trend across single-position batches' do
+    asset_pair = asset_pairs(:atomusd)
+    params = { asset_pair:, iso8601_duration: 'P1D' }
+    create_test_ohlc(**params, range_position: 1000)
+    create_test_ohlc(**params, range_position: 1001)
+    create_test_ohlc(**params, range_position: 1002)
+    create_smma_set(**params, range_position: 1000)
+    bearish = { 16 => 90, 19 => 92, 25 => 94, 28 => 96 }
+    create_smma_set(**params, range_position: 1001, values: bearish)
+    create_smma_set(**params, range_position: 1002, values: bearish)
+
+    SmoothedTrend.bulk_create_for_duration(asset_pair:, duration: 1.day, batch_size: 1)
+
+    trends = SmoothedTrend.where(**params).order(:range_position)
+    assert_equal [['bullish', true], ['bearish', true], ['bearish', false]], trends.pluck(:trend, :flip)
+  end
+
+  test 'ignores unrelated intervals without letting them replace a required input' do
+    asset_pair = asset_pairs(:atomusd)
+    first = { asset_pair:, iso8601_duration: 'P1D', range_position: 1000 }
+    second = first.merge(range_position: 1001)
+    create_test_ohlc(**first)
+    create_test_ohlc(**second)
+    create_smma_set(**first, values: { 16 => 100, 19 => 98, 25 => 96, 28 => 94, 50 => 120 })
+    create_smma_set(**second, values: { 16 => 100, 19 => 98, 28 => 94, 50 => 96 })
+
+    SmoothedTrend.bulk_create_for_duration(asset_pair:, duration: 1.day)
+
+    trend = SmoothedTrend.where(asset_pair:).by_duration(1.day).sole
+    assert_equal 1000, trend.range_position
+    assert_equal 'bullish', trend.trend
+    assert_equal 100, trend.fast_smma
+    assert_equal 94, trend.slow_smma
+  end
+
   test '.bulk_create_for_duration creates SmoothedTrends when none exist yet' do
     asset_pair = asset_pairs(:atomusd)
     duration = 1.day

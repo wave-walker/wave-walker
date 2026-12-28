@@ -12,17 +12,8 @@ class SmoothedTrend
     end
 
     def self.from_array(smmas)
-      values = { fast: nil, medium_fast: nil, medium_slow: nil, slow: nil }
-      smmas.each do |smma|
-        case smma.interval
-        when SmoothedTrend::SMMA_FAST_INTERVAL then values[:fast] = smma.value
-        when SmoothedTrend::SMMA_MEDIUM_FAST_INTERVAL then values[:medium_fast] = smma.value
-        when SmoothedTrend::SMMA_MEDIUM_SLOW_INTERVAL then values[:medium_slow] = smma.value
-        when SmoothedTrend::SMMA_SLOW_INTERVAL        then values[:slow] = smma.value
-        end
-      end
-
-      new(**values)
+      by_interval = smmas.index_by(&:interval)
+      new(**SMMA_INTERVALS.transform_values { |interval| by_interval[interval]&.value })
     end
 
     def complete?

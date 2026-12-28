@@ -22,10 +22,10 @@ class SmoothedTrend::SmmaValuesTest < ActiveSupport::TestCase
 
   test '.from_array creates SmmaValues from complete SMMA set' do
     # Create stub SMMA objects with interval and value methods
-    fast_smma = StubSmma.new(interval: SmoothedTrend::SMMA_FAST_INTERVAL, value: 100.0)
-    medium_fast_smma = StubSmma.new(interval: SmoothedTrend::SMMA_MEDIUM_FAST_INTERVAL, value: 98.0)
-    medium_slow_smma = StubSmma.new(interval: SmoothedTrend::SMMA_MEDIUM_SLOW_INTERVAL, value: 96.0)
-    slow_smma = StubSmma.new(interval: SmoothedTrend::SMMA_SLOW_INTERVAL, value: 94.0)
+    fast_smma = StubSmma.new(interval: 16, value: 100.0)
+    medium_fast_smma = StubSmma.new(interval: 19, value: 98.0)
+    medium_slow_smma = StubSmma.new(interval: 25, value: 96.0)
+    slow_smma = StubSmma.new(interval: 28, value: 94.0)
 
     smmas = [fast_smma, medium_fast_smma, medium_slow_smma, slow_smma]
     smma_values = SmoothedTrend::SmmaValues.from_array(smmas)
@@ -38,9 +38,9 @@ class SmoothedTrend::SmmaValuesTest < ActiveSupport::TestCase
 
   test '.from_array handles missing SMMA by setting value to nil' do
     # Create only 3 stub SMMAs (missing the slow one)
-    fast_smma = StubSmma.new(interval: SmoothedTrend::SMMA_FAST_INTERVAL, value: 100.0)
-    medium_fast_smma = StubSmma.new(interval: SmoothedTrend::SMMA_MEDIUM_FAST_INTERVAL, value: 98.0)
-    medium_slow_smma = StubSmma.new(interval: SmoothedTrend::SMMA_MEDIUM_SLOW_INTERVAL, value: 96.0)
+    fast_smma = StubSmma.new(interval: 16, value: 100.0)
+    medium_fast_smma = StubSmma.new(interval: 19, value: 98.0)
+    medium_slow_smma = StubSmma.new(interval: 25, value: 96.0)
 
     smmas = [fast_smma, medium_fast_smma, medium_slow_smma]
     smma_values = SmoothedTrend::SmmaValues.from_array(smmas)
@@ -53,10 +53,10 @@ class SmoothedTrend::SmmaValuesTest < ActiveSupport::TestCase
 
   test '.from_array handles unordered SMMA array' do
     # Create stub SMMAs and put them in the array in random order
-    slow_smma = StubSmma.new(interval: SmoothedTrend::SMMA_SLOW_INTERVAL, value: 94.0)
-    fast_smma = StubSmma.new(interval: SmoothedTrend::SMMA_FAST_INTERVAL, value: 100.0)
-    medium_slow_smma = StubSmma.new(interval: SmoothedTrend::SMMA_MEDIUM_SLOW_INTERVAL, value: 96.0)
-    medium_fast_smma = StubSmma.new(interval: SmoothedTrend::SMMA_MEDIUM_FAST_INTERVAL, value: 98.0)
+    slow_smma = StubSmma.new(interval: 28, value: 94.0)
+    fast_smma = StubSmma.new(interval: 16, value: 100.0)
+    medium_slow_smma = StubSmma.new(interval: 25, value: 96.0)
+    medium_fast_smma = StubSmma.new(interval: 19, value: 98.0)
 
     smmas = [slow_smma, fast_smma, medium_slow_smma, medium_fast_smma]
     smma_values = SmoothedTrend::SmmaValues.from_array(smmas)

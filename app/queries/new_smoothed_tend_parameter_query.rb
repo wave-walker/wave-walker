@@ -51,11 +51,11 @@ class NewSmoothedTendParameterQuery
   def build_subquery
     base_relation.select(:asset_pair_id, :iso8601_duration, :range_position, :interval)
                  .select('smoothed_moving_averages.value AS fast_value')
-                 .where(interval: SmoothedTrend::SMMA_FAST_INTERVAL)
+                 .where(interval: SmoothedTrend::SMMA_INTERVALS.fetch(:fast))
                  .where('smoothed_moving_averages.range_position > ?', latest_range_position)
-                 .merge(join_interval(SmoothedTrend::SMMA_MEDIUM_FAST_INTERVAL, 'medium_fast_value'))
-                 .merge(join_interval(SmoothedTrend::SMMA_MEDIUM_SLOW_INTERVAL, 'medium_slow_value'))
-                 .merge(join_interval(SmoothedTrend::SMMA_SLOW_INTERVAL, 'slow_value'))
+                 .merge(join_interval(SmoothedTrend::SMMA_INTERVALS.fetch(:medium_fast), 'medium_fast_value'))
+                 .merge(join_interval(SmoothedTrend::SMMA_INTERVALS.fetch(:medium_slow), 'medium_slow_value'))
+                 .merge(join_interval(SmoothedTrend::SMMA_INTERVALS.fetch(:slow), 'slow_value'))
   end
 
   def base_relation
