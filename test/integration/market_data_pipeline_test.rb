@@ -50,7 +50,60 @@ class MarketDataPipelineTest < ActiveJob::TestCase
     assert_equal original, snapshot(pair, backtest)
   end
 
+  test 'a failed sale rolls back with its progress and retries from the completed buy' do
+    pair = asset_pairs(:atomusd)
+    backtest = pair.backtests.create!(duration: 1.hour)
+    stub_trade_history(since: 0)
+    TradeImportJob.perform_now
+    perform_enqueued_jobs { OhlcJob.perform_now(asset_pair: pair.reload, duration: 1.hour) }
+    uninterrupted = uninterrupted_result(backtest)
+    BacktestJob.new.each_iteration([backtest.reload.new_smoothed_trends.first], backtest)
+    checkpoint = snapshot(pair, backtest)
+    assert_equal 1027, backtest.last_range_position
+    assert_equal ['buy'], backtest.backtest_trades.pluck(:action)
+
+    reject_sale_progress do
+      error = assert_raises(ActiveRecord::StatementInvalid) { BacktestJob.perform_now(backtest) }
+      assert_match(/sale progress rejected/, error.message)
+    end
+    assert_equal checkpoint, snapshot(pair, backtest)
+    BacktestJob.perform_now(Backtest.find(backtest.id))
+
+    assert_equal 1028, backtest.reload.last_range_position
+    assert_equal uninterrupted, backtest_result(backtest)
+  end
+
   private
+
+  def uninterrupted_result(backtest)
+    result = nil
+    Backtest.transaction(requires_new: true) do
+      BacktestJob.perform_now(backtest)
+      result = backtest_result(backtest)
+      raise ActiveRecord::Rollback
+    end
+    result
+  end
+
+  def backtest_result(backtest)
+    {
+      balances: backtest.reload.attributes.except('created_at', 'updated_at'),
+      ledger: backtest.backtest_trades.map { it.attributes.except('created_at', 'updated_at') }
+    }
+  end
+
+  def reject_sale_progress
+    connection = Backtest.connection
+    connection.execute <<~SQL.squish
+      CREATE TEMP TRIGGER reject_sale_progress BEFORE UPDATE OF last_range_position ON backtests
+      WHEN (NEW.asset_pair_id, NEW.iso8601_duration, NEW.last_range_position) IN (
+        SELECT asset_pair_id, iso8601_duration, range_position FROM backtest_trades WHERE action = 'sell')
+      BEGIN SELECT RAISE(ABORT, 'sale progress rejected'); END
+    SQL
+    yield
+  ensure
+    connection.execute('DROP TRIGGER IF EXISTS temp.reject_sale_progress')
+  end
 
   def trade_history
     [
