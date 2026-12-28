@@ -55,7 +55,9 @@ CREATE TABLE "asset_pairs" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "ba
 CREATE INDEX "index_asset_pairs_on_missing_on_exchange_at" ON "asset_pairs" ("missing_on_exchange_at") /*application='WaveWalker'*/;
 CREATE UNIQUE INDEX "index_asset_pairs_on_name" ON "asset_pairs" ("name") /*application='WaveWalker'*/;
 CREATE UNIQUE INDEX "index_asset_pairs_on_name_on_exchange" ON "asset_pairs" ("name_on_exchange") /*application='WaveWalker'*/;
+CREATE INDEX "index_trades_on_asset_pair_id_and_created_at_and_id" ON "trades" ("asset_pair_id", "created_at", "id") /*application='WaveWalker'*/;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261227143210'),
 ('20261227124423'),
 ('20261227124226'),
 ('20260428204905'),

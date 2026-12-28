@@ -6,14 +6,14 @@ For each behavior change, write a failing Minitest first, confirm the failure, t
 
 ## 1. Reconcile backtest balances before trusting rankings
 
-[BacktestTradeBuilder](../app/builders/backtest_trade_builder.rb) rounds token quantities using quote currency precision. [BacktestService](../app/services/backtest_service.rb) credits the rounded volume times the execution price.
+Completed in `56373d9`. [Backtest::Portfolio](../app/models/backtest/portfolio.rb) preserves unspent cash on buys and credits net USD proceeds on sales.
 
-- [ ] Reproduce the sale of 0.00010 BTC at an execution price of $98,000 with a 2% fee and five quote decimals. The current balance increases by $9.80 despite a recorded $0.196 fee.
-- [ ] Define the fee currency and rounding point for buys and sells. Validate and persist token quantity precision separately from quote precision, including a way to populate existing pairs.
-- [ ] Give a portfolio domain object responsibility for cash and token balances. Use decimal arithmetic for fees and slippage. Apply each fee exactly once.
-- [ ] Test tiny holdings, repeated buys and sells, and a complete round trip.
+- [x] Reproduce the sale of 0.00010 BTC at an execution price of $98,000 with a 2% fee and five quote decimals. The original balance increased by $9.80 despite a recorded $0.196 fee.
+- [x] Define the fee currency and rounding point for buys and sells. Validate and persist token quantity precision separately from quote precision, using Kraken’s `lot_decimals` on import and refresh.
+- [x] Give a portfolio domain object responsibility for cash and token balances. Use decimal arithmetic for fees and slippage. Apply each fee exactly once.
+- [x] Test tiny holdings, repeated buy and sell signals, and a complete round trip.
 
-**Done when** the example credits $9.604, the sold position is empty, and recorded trades reconcile to both balances at the chosen precision.
+**Verified** in the [backtest regression tests](../test/services/backtest_service_test.rb). The sale credits $9.604 after a $0.196 fee and leaves zero BTC.
 
 ## 2. Restrict access before public deployment
 
@@ -27,7 +27,7 @@ For each behavior change, write a failing Minitest first, confirm the failure, t
 
 ## 3. Make candle prices deterministic
 
-Completed in `9d3e41d`. [OHLC generation](../app/services/ohlc_service.rb) orders trades within each asset pair by market timestamp, then by ascending Kraken trade ID.
+Completed in `2828564`. [OHLC generation](../app/services/ohlc_service.rb) orders trades within each asset pair by market timestamp, then by ascending Kraken trade ID.
 
 - [x] Test trades whose IDs and insertion order disagree with market time. Include identical timestamps, empty intervals and trades on interval boundaries.
 - [x] Order by market timestamp and use trade ID to break ties. Verify the tie-break rule against the imported data.
@@ -37,13 +37,17 @@ Completed in `9d3e41d`. [OHLC generation](../app/services/ohlc_service.rb) order
 
 ## 4. Bound the cost of candle generation
 
-The reviewed SQLite query plan used only the asset pair key for each time-range lookup. See the [database structure](../db/structure.sql).
+Measured with SQLite 3.54.1 and a temporary copy of the schema. The synthetic history for one pair contained 1,000,000 older trades, 24 hourly intervals with 100 trades each except every fourth hour (empty), and a separate 50,000-trade hour. After warming up one hour, each run called `OhlcService` for the same 24 intervals and rolled back the inserts afterward.
 
-- [ ] Record the query plan and elapsed time for a fixed range of candles on a representative history. Include empty intervals.
-- [ ] Generate a reversible migration adding a trades index on `(asset_pair_id, created_at, id)`.
-- [ ] Repeat the measurement on the same dataset and rerun the candle regression tests. Measure memory for high-volume intervals before deciding whether to change batching.
+Before indexing, SQLite searched `sqlite_autoindex_trades_1 (asset_pair_id=?)` and used a temporary B-tree for ordering. The three runs took 2.1064, 2.1359 and 2.1203 seconds (median 2.1203).
 
-**Done when** SQLite uses the pair and timestamp bounds, candle values are unchanged, and the pull request records before-and-after timings.
+- [x] Record the query plan and elapsed time for a fixed range of candles on a representative history. Include empty intervals.
+- [x] Generate a reversible migration adding a trades index on `(asset_pair_id, created_at, id)`.
+- [x] Repeat the measurement on the same dataset and rerun the candle regression tests. Measure memory for high-volume intervals before deciding whether to change batching.
+
+**Verified** after `fe55533`. SQLite used `asset_pair_id=? AND created_at>? AND created_at<?` with no temporary sort. The same 24 candles took 0.1016, 0.0846 and 0.0357 seconds (median 0.0846, about 25× faster). Checksums of positions and all five candle values matched before and after indexing, including the empty intervals and the separate high-volume hour. The migration ran up, down and up on the benchmark database.
+
+The 50,000-trade hour increased peak resident memory by 82 MiB before indexing and 86 MiB afterward in separate Rails processes. These single observations do not establish a memory regression. The index limits the history scanned, but the service still loads every trade in one candle. Keep batching unchanged for now and compare peak interval sizes with worker memory limits before changing it.
 
 ## 5. Define the trend inputs once
 
