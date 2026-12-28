@@ -2,7 +2,10 @@
 
 class SmoothedTrend
   class BulkQuery
-    def initialize(asset_pair:, duration:)
+    DEFAULT_BATCH_SIZE = 1000
+
+    def initialize(asset_pair:, duration:, batch_size: DEFAULT_BATCH_SIZE)
+      @batch_size = batch_size
       @asset_pair = asset_pair
       @duration = duration
       @iso8601_duration = duration.iso8601
@@ -19,7 +22,7 @@ class SmoothedTrend
     def each_batch(&)
       return to_enum(:each_batch) unless block_given?
 
-      base_relation.find_in_batches(batch_size: 1000) do |batch|
+      base_relation.find_in_batches(batch_size: @batch_size) do |batch|
         grouped = group_smmas(batch)
         yield grouped if grouped.any?
       end
@@ -31,7 +34,7 @@ class SmoothedTrend
 
     def base_relation
       relation = SmoothedMovingAverage.where(asset_pair:, iso8601_duration:)
-                                      .where(interval: SmoothedTrend::SMMA_FAST_INTERVAL)
+                                      .where(interval: SMMA_INTERVALS.fetch(:fast))
       relation = relation.where('range_position > ?', last_trend.range_position) if last_trend
       relation
     end
@@ -39,9 +42,11 @@ class SmoothedTrend
     def group_smmas(batch)
       positions = batch.map(&:range_position)
       all_smmas = SmoothedMovingAverage.where(asset_pair:, iso8601_duration:)
-                                       .where(range_position: positions)
+                                       .where(range_position: positions, interval: SMMA_INTERVALS.values)
                                        .order(:range_position)
-      all_smmas.group_by(&:range_position).select { |_, smmas| smmas.size == 4 }
+      all_smmas.group_by(&:range_position).select do |_position, smmas|
+        (SMMA_INTERVALS.values - smmas.map(&:interval)).empty?
+      end
     end
   end
 end

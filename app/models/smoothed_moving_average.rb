@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class SmoothedMovingAverage < ApplicationRecord
-  INTERVALS = [16, 19, 25, 28].freeze
+  INTERVALS = SmoothedTrend::SMMA_INTERVALS.values.freeze
 
   include DurationConcern
 
