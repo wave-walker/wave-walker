@@ -9,6 +9,11 @@ same issue.
 
 ## Notes for Agents
 
+- Wave Walker runs on one server with SQLite and one Solid Queue worker
+  process. Its threads share an in-memory rate limiter per Kraken pair.
+  Kraken limits public Trades requests by IP address and pair, so revisit
+  rate limiting before adding worker processes behind the same IP.
+
 - Keep changes minimal and scoped to the task
 - If tests are requested, run the smallest relevant scope
 - Use `bin/rails` scripts (not `bundle exec rails`) when possible

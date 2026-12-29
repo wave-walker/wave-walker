@@ -2,7 +2,7 @@
 
 module Kraken
   TRADE_PAGE_SIZE = 1000
-  TRADE_REQUESTS = Limiter::RateQueue.new(50, interval: 60, balanced: true)
+  TRADE_REQUESTS = Concurrent::Map.new
 
   Trade = Struct.new(:price, :volume, :created_at, :action, :order_type, :misc, :id) do
     def initialize(*)
@@ -24,7 +24,8 @@ module Kraken
   class InvalidAssetPair < Error; end
 
   def self.trades(pair:, since:)
-    TRADE_REQUESTS.shift
+    limiter = TRADE_REQUESTS.compute_if_absent(pair) { Limiter::RateQueue.new(50, interval: 60, balanced: true) }
+    limiter.shift
     response = connection.get('public/Trades', pair:, since:, count: TRADE_PAGE_SIZE).body
     check_response(response)
 

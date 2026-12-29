@@ -25,18 +25,21 @@ class KrakenTest < ActiveSupport::TestCase
   end
 
   class TradesTest < ActiveSupport::TestCase
-    setup { Kraken::TRADE_REQUESTS.reset }
+    setup { Kraken::TRADE_REQUESTS.clear }
 
-    test 'spaces trade requests across pairs' do
+    test 'spaces repeated trade requests independently for each pair' do
       %w[ATOMUSD XBTUSD].each do |pair|
         stub_request(:get, 'https://api.kraken.com/0/public/Trades')
           .with(query: { pair:, since: 0, count: 1000 })
           .to_return_json(body: { error: [], result: { pair => [], last: '0' } })
       end
       Limiter::Clock.stubs(:time).returns(1000.0)
-      Kraken::TRADE_REQUESTS.reset
-      Limiter::Clock.expects(:sleep).with { |delay| assert_in_delta 1.2, delay, 0.001 }
+      Limiter::Clock.expects(:sleep).never
 
+      Kraken.trades(pair: 'ATOMUSD', since: 0)
+      Kraken.trades(pair: 'XBTUSD', since: 0)
+
+      Limiter::Clock.expects(:sleep).twice.with { |delay| assert_in_delta 1.2, delay, 0.001 }
       Kraken.trades(pair: 'ATOMUSD', since: 0)
       Kraken.trades(pair: 'XBTUSD', since: 0)
     end
