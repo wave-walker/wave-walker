@@ -1,6 +1,6 @@
 # Wave Walker engineering plan
 
-Based on the review of `27602b9`, checked against `6c2821e`. Each section can become a separate pull request. Start with the two release blockers in parallel. Complete candle ordering before changing the index.
+Based on the review of `27602b9`, checked against `6c2821e`. Each section can become a separate pull request. Wave Walker is in local development. Continue with section 7. Complete section 2 before exposing the app publicly.
 
 For each behavior change, write a failing Minitest first, confirm the failure, then implement and refactor. Use fixtures for persisted examples and stub Kraken at the HTTP boundary. Put new domain logic in `app/models/`. Follow the [project rules](../AGENTS.md).
 
@@ -64,13 +64,13 @@ Completed. [SmoothedTrend::SMMA_INTERVALS](../app/models/smoothed_trend.rb) maps
 - [x] Replay the same six trades from the saved import cursor. Verify that trades, hourly candles, moving averages, trends, simulated trades, balances and processing positions remain unchanged.
 - [x] Verify hourly backtest recovery after a failed progress update. Reject the update after the sale is inserted, check that the entire saved buy checkpoint survives, then retry from persisted state. Compare balances, positions and ledger entries with an uninterrupted run, excluding write timestamps.
 - [x] Verify that importing the sale later preserves the original buy and matches the ledger and balances of a single run.
-- [ ] Back up existing data and rehearse a restore. Rebuild affected candles, indicators and backtests on a copy, then compare results before replacing any published rankings.
+- [ ] During the local recovery rehearsal in section 7, restore a backup to a separate database and rebuild affected candles, indicators and backtests. Compare the results with the original and explain any differences. There are no production rankings to replace.
 
 **Done when** every run produces the same expected records without duplicates or gaps, and changes to historical results can be explained.
 
 ## 7. Make setup and operations reproducible
 
-- [ ] Replace the [placeholder README](../README.md) with setup, database preparation, web and worker startup, first import and focused test commands. Document a setup path independent of the personal flake referenced by `.envrc`.
+- [x] Document setup without the personal flake, database preparation, web and worker startup, first import and focused test commands in the [README](../README.md).
 - [ ] Document how to spot a stalled pair by comparing the latest imported trade, completed candle, trend and backtest position for each relevant duration.
 - [ ] Document job retries, backup, restore and safe regeneration. Include the checks from section 6.
 

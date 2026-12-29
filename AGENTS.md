@@ -1,35 +1,26 @@
-# Agent Guidelines
+# Wave Walker agent guidelines
 
-The role of this file is to describe common mistakes and confusion
-points that agents might encounter as they work in this project.
-If you ever encounter something in the project that surprises you,
-please alert the developer working with you and indicate that this
-is the AgentMD file to help prevent future agents from having the 
-same issue.
+## Development
 
-## Notes for Agents
+- Start the app with `bin/dev`. Development Puma starts Solid Queue automatically.
+  Do not run `bin/jobs` alongside it.
 
-- Wave Walker runs on one server with SQLite and one Solid Queue worker
-  process. Its threads share an in-memory rate limiter per Kraken pair.
-  Kraken limits public Trades requests by IP address and pair, so revisit
-  rate limiting before adding worker processes behind the same IP.
+## Workflow
 
-- Keep changes minimal and scoped to the task
-- If tests are requested, run the smallest relevant scope
-- Use `bin/rails` scripts (not `bundle exec rails`) when possible
+- Keep changes scoped to the task. Prefer `bin/rails` for Rails commands.
+- Write a failing Minitest first for behavior changes. Use fixtures for
+  persisted examples and run the smallest relevant test scope.
+- Follow the domain rules even when nearby legacy code uses service objects.
+- Flag unexpected project behavior and suggest an update to `AGENTS.md`.
 
-## Coding conventions
+## Coding rules
 
-These rules adapt [thoughtbot’s Rails AI rules](https://github.com/thoughtbot/guides/tree/main/rails/ai-rules) for Wave Walker. Use Minitest and fixtures here. The data processing rules are specific to this project.
-
-Write tests first for behavior changes. Follow the domain rules even when nearby legacy code uses service objects.
-
-Before writing or reviewing code, always read these rules:
+Always read both before writing or reviewing code.
 
 - [Code comments](docs/agent-rules/comments.md)
 - [Security](docs/agent-rules/security.md)
 
-Read and apply every additional rule set relevant to the change:
+Read and apply the additional rules relevant to the change.
 
 - [Models and domain objects](docs/agent-rules/models.md)
 - [Controllers](docs/agent-rules/controllers.md)
