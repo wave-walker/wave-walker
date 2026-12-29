@@ -16,21 +16,22 @@ class TradeImportJob < ApplicationJob
   def perform(pair)
     return unless pair.importing?
 
-    step :import do |step|
-      pages = trade_pages(pair, step)
-      pages.each_with_index do |page, index|
-        pair.import_trade_page(page.trades, cursor: page.cursor)
-        break if page.last_page? || !pair.reload.importing?
-
-        step.set!(page.cursor)
-        interrupt!(reason: :page_limit) if index + 1 == PAGES_PER_RUN
-      end
-    end
+    step(:import, start: pair.trade_cursor) { |step| import_pages(pair, step) }
+  rescue Kraken::InvalidAssetPair
+    pair.disable_import
   end
 
   private
 
-  def trade_pages(pair, step)
-    KrakenTradesEnumerator.call(pair, cursor: pair.trade_cursor || step.cursor)
+  def import_pages(pair, step)
+    PAGES_PER_RUN.times do
+      cursor = [pair.trade_cursor, step.cursor].max_by(&:to_i)
+      page = Kraken.trades(pair: pair.name_on_exchange, since: cursor)
+      pair.import_trade_page(page.trades, cursor: page.cursor)
+      return if page.last_page? || !pair.reload.importing?
+
+      step.set!(page.cursor)
+    end
+    interrupt!(reason: :page_limit)
   end
 end

@@ -52,11 +52,12 @@ FOREIGN KEY ("asset_pair_id", "iso8601_duration", "range_position")
   REFERENCES "ohlcs" ("asset_pair_id", "iso8601_duration", "range_position")
 , CONSTRAINT chk_rails_8a5db85d9f CHECK (action IN ('buy', 'sell')), CONSTRAINT chk_rails_f45ff093f8 CHECK (iso8601_duration IN ('PT1H', 'PT4H', 'PT8H', 'P1D', 'P2D', 'P1W')));
 CREATE INDEX "index_backtest_trades_on_asset_pair_id" ON "backtest_trades" ("asset_pair_id") /*application='WaveWalker'*/;
-CREATE TABLE "asset_pairs" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "base" varchar NOT NULL, "cost_decimals" integer NOT NULL, "created_at" datetime(6) NOT NULL, "importing" boolean DEFAULT FALSE NOT NULL, "missing_on_exchange_at" datetime(6), "name" varchar NOT NULL, "name_on_exchange" varchar NOT NULL, "quote" varchar NOT NULL, "updated_at" datetime(6) NOT NULL, "lot_decimals" integer NOT NULL, "trade_cursor" varchar);
+CREATE TABLE "asset_pairs" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "base" varchar NOT NULL, "cost_decimals" integer NOT NULL, "created_at" datetime(6) NOT NULL, "importing" boolean DEFAULT FALSE NOT NULL, "missing_on_exchange_at" datetime(6), "name" varchar NOT NULL, "name_on_exchange" varchar NOT NULL, "quote" varchar NOT NULL, "updated_at" datetime(6) NOT NULL, "lot_decimals" integer NOT NULL, "trade_cursor" varchar DEFAULT '0' NOT NULL);
 CREATE INDEX "index_asset_pairs_on_missing_on_exchange_at" ON "asset_pairs" ("missing_on_exchange_at") /*application='WaveWalker'*/;
 CREATE UNIQUE INDEX "index_asset_pairs_on_name" ON "asset_pairs" ("name") /*application='WaveWalker'*/;
 CREATE UNIQUE INDEX "index_asset_pairs_on_name_on_exchange" ON "asset_pairs" ("name_on_exchange") /*application='WaveWalker'*/;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261229140601'),
 ('20261229124506'),
 ('20261229004035'),
 ('20261228234307'),

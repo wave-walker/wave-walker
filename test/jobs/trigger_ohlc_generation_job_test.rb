@@ -24,7 +24,7 @@ class TriggerOhlcGenerationJobTest < ActiveJob::TestCase
   test 'skips pairs after an empty initial page' do
     pair = asset_pairs(:atomusd)
     pair.import_trade_page([], cursor: '0')
-    assert_nil pair.reload.trade_cursor
+    assert_equal '0', pair.reload.trade_cursor
 
     assert_no_enqueued_jobs do
       TriggerOhlcGenerationJob.perform_now

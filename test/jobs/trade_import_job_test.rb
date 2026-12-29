@@ -3,20 +3,46 @@
 require 'test_helper'
 
 class TradeImportJobTest < ActiveJob::TestCase
-  setup do
-    KrakenTradesEnumerator.reset_load_trades_limit!
+  test 'disables imports for a pair Kraken no longer recognizes' do
+    pair = asset_pairs(:atomusd)
+    stub_request(:get, 'https://api.kraken.com/0/public/Trades')
+      .with(query: { pair: 'ATOMUSD', since: '0', count: 1000 })
+      .to_return_json(body: { error: ['EQuery:Invalid asset pair'] })
+
+    TradeImportJob.perform_now(pair)
+
+    assert_not pair.reload.importing?
+  end
+
+  test 'starts at zero when existing trades have no saved progress' do
+    pair = asset_pairs(:atomusd)
+    pair.trades.create!(id: [pair.id, 1], price: 1, volume: 1, action: 'buy', order_type: 'market', misc: '')
+    Kraken.expects(:trades).with(pair: 'ATOMUSD', since: '0').returns(Kraken::TradesResponse.new([], '0'))
+
+    TradeImportJob.perform_now(pair)
+  end
+
+  test 'a delayed continuation respects progress saved by another import' do
+    pair = asset_pairs(:atomusd)
+    skipped = Array.new(1000, Kraken::Trade.new(1, 1, 1, 'b', 'l', '', 0))
+    Kraken.expects(:trades).twice.returns(Kraken::TradesResponse.new(skipped, '1'),
+                                          Kraken::TradesResponse.new(skipped, '2'))
+    TradeImportJob.perform_now(pair)
+    pair.import_trade_page([Kraken::Trade.new(1, 1, 3, 'b', 'l', '', 1)], cursor: '10')
+
+    Kraken.expects(:trades).with(pair: 'ATOMUSD', since: '10').returns(Kraken::TradesResponse.new([], '10'))
+    perform_enqueued_jobs
   end
 
   test 'resumes past full pages of zero IDs without marking the pair as imported' do
     pair = asset_pairs(:atomusd)
-    Limiter::Clock.stubs(:sleep)
     skipped = Array.new(1000, Kraken::Trade.new(1, 1, 1, 'b', 'l', '', 0))
-    Kraken.expects(:trades).with(pair: 'ATOMUSD', since: 0).returns(Kraken::TradesResponse.new(skipped, '1'))
+    Kraken.expects(:trades).with(pair: 'ATOMUSD', since: '0').returns(Kraken::TradesResponse.new(skipped, '1'))
     Kraken.expects(:trades).with(pair: 'ATOMUSD', since: '1').returns(Kraken::TradesResponse.new(skipped, '2'))
 
     TradeImportJob.perform_now(pair)
 
-    assert_nil pair.reload.trade_cursor
+    assert_equal '0', pair.reload.trade_cursor
     trade = Kraken::Trade.new(1, 1, 3, 'b', 'l', '', 1)
     Kraken.expects(:trades).with(pair: 'ATOMUSD', since: '2').returns(Kraken::TradesResponse.new([trade], '3'))
     perform_enqueued_jobs
@@ -38,8 +64,7 @@ class TradeImportJobTest < ActiveJob::TestCase
 
   test 'yields after two full pages and resumes on low from the committed cursor' do
     pair = asset_pairs(:atomusd)
-    Limiter::Clock.stubs(:sleep)
-    [0, '1001'].each_with_index do |since, index|
+    %w[0 1001].each_with_index do |since, index|
       trades = Array.new(1000) do |offset|
         id = (index * 1000) + offset + 1
         Kraken::Trade.new(1, 1, Time.current.to_i - 2000 + id, 'b', 'l', '', id)
@@ -80,7 +105,7 @@ class TradeImportJobTest < ActiveJob::TestCase
     asset_pair = asset_pairs(:atomusd)
     trades = [Kraken::Trade.new(1, 2, 3, 's', 'l', 'foo bar', 7)]
 
-    Kraken.expects(:trades).with(pair: 'ATOMUSD', since: 0).returns(Kraken::TradesResponse.new(trades, 1))
+    Kraken.expects(:trades).with(pair: 'ATOMUSD', since: '0').returns(Kraken::TradesResponse.new(trades, 1))
 
     assert_changes(-> { asset_pair.trades.count }, 1) { TradeImportJob.perform_now(asset_pair) }
 
@@ -111,7 +136,7 @@ class TradeImportJobTest < ActiveJob::TestCase
       Kraken.expects(:trades).returns(Kraken::TradesResponse.new(trades, '7'))
       TradeImportJob.perform_now(asset_pair)
     end
-    assert_nil asset_pair.reload.trade_cursor
+    assert_equal '0', asset_pair.reload.trade_cursor
   end
 
   test 'keeps the original trade when Kraken repeats it at the page boundary' do

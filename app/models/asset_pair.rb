@@ -13,10 +13,10 @@ class AssetPair < ApplicationRecord
   def missing_on_exchange? = missing_on_exchange_at.present?
 
   def imported_until
-    Time.zone.at(0, Integer(trade_cursor, 10), :nanosecond) if trade_cursor
+    Time.zone.at(0, Integer(trade_cursor, 10), :nanosecond)
   end
 
-  def recent_trades? = trade_cursor.present? && imported_until >= 1.hour.ago
+  def recent_trades? = imported_until >= 1.hour.ago
 
   def import = update!(importing: true)
   def disable_import = update!(importing: false)

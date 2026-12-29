@@ -25,6 +25,22 @@ class KrakenTest < ActiveSupport::TestCase
   end
 
   class TradesTest < ActiveSupport::TestCase
+    setup { Kraken::TRADE_REQUESTS.reset }
+
+    test 'spaces trade requests across pairs' do
+      %w[ATOMUSD XBTUSD].each do |pair|
+        stub_request(:get, 'https://api.kraken.com/0/public/Trades')
+          .with(query: { pair:, since: 0, count: 1000 })
+          .to_return_json(body: { error: [], result: { pair => [], last: '0' } })
+      end
+      Limiter::Clock.stubs(:time).returns(1000.0)
+      Kraken::TRADE_REQUESTS.reset
+      Limiter::Clock.expects(:sleep).with { |delay| assert_in_delta 1.2, delay, 0.001 }
+
+      Kraken.trades(pair: 'ATOMUSD', since: 0)
+      Kraken.trades(pair: 'XBTUSD', since: 0)
+    end
+
     test 'too many request raise an error' do
       stub_request(:get, 'https://api.kraken.com/0/public/Trades?count=1000&pair=XXBTZEUR&since=0')
         .to_return(
