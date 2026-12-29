@@ -11,7 +11,7 @@ class KrakenTradesEnumerator
 
   def initialize(asset_pair, cursor:)
     @asset_pair = asset_pair
-    @cursor = cursor
+    @cursor = cursor || 0
   end
 
   def each
@@ -19,7 +19,7 @@ class KrakenTradesEnumerator
       response = load_trades
       self.cursor = response.cursor
 
-      yield({ asset_pair:, trades: response.trades }, cursor)
+      yield response
 
       break if response.last_page?
     end
@@ -30,11 +30,7 @@ class KrakenTradesEnumerator
   private
 
   attr_reader :asset_pair
-  attr_writer :cursor
-
-  def cursor
-    @cursor ||= asset_pair.trades.last&.created_at.to_i
-  end
+  attr_accessor :cursor
 
   def load_trades
     Kraken.trades(pair: asset_pair.name_on_exchange, since: cursor)

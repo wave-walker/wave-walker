@@ -34,7 +34,7 @@ class MarketDataPipelineTest < ActiveJob::TestCase
     process_history(pair, backtest)
     original = snapshot(pair, backtest)
     assert_equal 2, original.fetch(:ledger).size
-    replay = stub_trade_history(since: 1029.hours.to_i + 10)
+    replay = stub_trade_history(since: pair.reload.trade_cursor)
 
     process_history(pair, backtest)
 
@@ -46,7 +46,7 @@ class MarketDataPipelineTest < ActiveJob::TestCase
     pair = asset_pairs(:atomusd)
     backtest = pair.backtests.create!(duration: 1.hour)
     stub_trade_history(since: 0)
-    TradeImportJob.perform_now
+    TradeImportJob.perform_now(pair)
     perform_enqueued_jobs { OhlcJob.perform_now(asset_pair: pair.reload, duration: 1.hour) }
     uninterrupted = uninterrupted_result(backtest)
     BacktestJob.new.each_iteration([backtest.reload.new_smoothed_trends.first], backtest)
@@ -72,7 +72,7 @@ class MarketDataPipelineTest < ActiveJob::TestCase
     process_history(pair, backtest)
     buy = backtest.reload.backtest_trades.sole
     assert_predicate buy, :buy?
-    stub_trade_history(since: 1028.hours.to_i + 10, trades: trade_history.last(1))
+    stub_trade_history(since: pair.reload.trade_cursor, trades: trade_history.last(1))
 
     process_history(pair, backtest.reload)
 
@@ -146,13 +146,14 @@ class MarketDataPipelineTest < ActiveJob::TestCase
   end
 
   def stub_trade_history(since:, trades: trade_history)
+    cursor = (trades.last.fetch(2) * 1_000_000_000).to_s
     stub_request(:get, 'https://api.kraken.com/0/public/Trades')
       .with(query: { count: 1000, pair: 'ATOMUSD', since: })
-      .to_return_json(body: { error: [], result: { ATOMUSD: trades, last: '7' } })
+      .to_return_json(body: { error: [], result: { ATOMUSD: trades, last: cursor } })
   end
 
   def process_history(pair, backtest)
-    TradeImportJob.perform_now
+    TradeImportJob.perform_now(pair)
     perform_enqueued_jobs { OhlcJob.perform_now(asset_pair: pair.reload, duration: 1.hour) }
     BacktestJob.perform_now(backtest)
   end

@@ -5,6 +5,17 @@ require 'test_helper'
 class AssetPairTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
 
+  test 'trades remain recent for exactly one hour' do
+    freeze_time
+    pair = asset_pairs(:atomusd)
+    assert_not pair.recent_trades?
+
+    pair.trade_cursor = (1.hour.ago.to_i * 1_000_000_000).to_s
+    assert_predicate pair, :recent_trades?
+    travel 1.second
+    assert_not pair.recent_trades?
+  end
+
   test '#import' do
     asset_pair = asset_pairs(:btcusd)
 

@@ -12,7 +12,7 @@ class OhlcJobTest < ActiveJob::TestCase
 
   test '#perform, creates the inital OHLC' do
     asset_pair = asset_pairs(:atomusd)
-    asset_pair.update!(imported_until: Time.current)
+    asset_pair.update!(trade_cursor: (Time.current.to_i * 1_000_000_000).to_s)
 
     Trade.create!(
       id: [asset_pair.id, 1],

@@ -15,7 +15,7 @@ class KrakenTradesEnumeratorTest < ActiveSupport::TestCase
     KrakenTradesEnumerator.call(asset_pair, cursor: nil).first
   end
 
-  test 'continues import after the latest trade' do
+  test 'starts at zero without a cursor even when trades exist' do
     asset_pair = asset_pairs(:atomusd)
 
     Trade.create!(
@@ -25,7 +25,7 @@ class KrakenTradesEnumeratorTest < ActiveSupport::TestCase
       created_at: Time.zone.at(1234)
     )
 
-    Kraken.expects(:trades).with(pair: 'ATOMUSD', since: 1234)
+    Kraken.expects(:trades).with(pair: 'ATOMUSD', since: 0)
           .returns(Kraken::TradesResponse.new([], 1))
 
     KrakenTradesEnumerator.call(asset_pair, cursor: nil).first
@@ -53,9 +53,9 @@ class KrakenTradesEnumeratorTest < ActiveSupport::TestCase
     Kraken.expects(:trades).with(pair: 'ATOMUSD', since: 0)
           .returns(Kraken::TradesResponse.new(trades, cursor))
 
-    trades_yield = KrakenTradesEnumerator.call(asset_pair, cursor: nil).first
-    assert_equal trades_yield[0], { asset_pair:, trades: }
-    assert_equal trades_yield[1], cursor
+    page = KrakenTradesEnumerator.call(asset_pair, cursor: nil).first
+    assert_equal trades, page.trades
+    assert_equal cursor, page.cursor
   end
 
   test 'rate limites the API requests to 1 per second' do

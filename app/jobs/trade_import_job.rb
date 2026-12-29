@@ -1,36 +1,36 @@
 # frozen_string_literal: true
 
 class TradeImportJob < ApplicationJob
-  include JobIteration::Iteration
+  include ActiveJob::Continuable
 
-  queue_as :critical
+  PAGES_PER_RUN = 2
+
+  queue_as { arguments.first.recent_trades? ? :critical : :low }
+  limits_concurrency key: ->(pair) { pair }, on_conflict: :discard
+
+  self.resume_options = { wait: 2.seconds, queue: :low }
+  self.resume_errors_after_advancing = false
 
   retry_on Kraken::RateLimitExceeded, wait: 15.seconds, attempts: 10
 
-  limits_concurrency key: :trade_import, on_conflict: :discard
+  def perform(pair)
+    return unless pair.importing?
 
-  def build_enumerator(cursor:)
-    enumerator_builder.nested(
-      [
-        ->(asser_cursor) { enumerator_builder.active_record_on_records(AssetPair.importing, cursor: asser_cursor) },
-        ->(asset_pair, trades_cursor) { KrakenTradesEnumerator.call(asset_pair, cursor: trades_cursor) }
-      ],
-      cursor:
-    )
+    step :import do |step|
+      pages = trade_pages(pair, step)
+      pages.each_with_index do |page, index|
+        pair.import_trade_page(page.trades, cursor: page.cursor)
+        break if page.last_page? || !pair.reload.importing?
+
+        step.set!(page.cursor)
+        interrupt!(reason: :page_limit) if index + 1 == PAGES_PER_RUN
+      end
+    end
   end
 
-  def each_iteration(args)
-    asset_pair = args.fetch(:asset_pair)
-    trades = args.fetch(:trades)
+  private
 
-    trades_params = trades.reject { |trade| trade.id.zero? }
-                          .map { |trade| trade.to_h.merge(asset_pair_id: asset_pair.id) }
-
-    return if trades_params.empty?
-
-    ActiveRecord::Base.transaction do
-      asset_pair.update!(imported_until: trades_params.last.fetch(:created_at))
-      Trade.upsert_all(trades_params) # rubocop:disable Rails/SkipsModelValidations
-    end
+  def trade_pages(pair, step)
+    KrakenTradesEnumerator.call(pair, cursor: pair.trade_cursor || step.cursor)
   end
 end

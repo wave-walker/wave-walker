@@ -6,7 +6,7 @@ class OhlcRangesEnumeratorTest < ActiveSupport::TestCase
   test 'starts with the next new ranges until last import' do
     asset_pair = asset_pairs(:atomusd)
     duration = 1.day
-    asset_pair.imported_until = Time.current
+    asset_pair.trade_cursor = (Time.current.to_i * 1_000_000_000).to_s
 
     start_range = OhlcRangeValue.at(duration:, time: 3.days.ago)
 
@@ -21,7 +21,7 @@ class OhlcRangesEnumeratorTest < ActiveSupport::TestCase
   test 'yield the ranges for the first iteration attributes' do
     asset_pair = asset_pairs(:atomusd)
     duration = 1.day
-    asset_pair.imported_until = Time.current
+    asset_pair.trade_cursor = (Time.current.to_i * 1_000_000_000).to_s
     current_range = OhlcRangeValue.at(duration:, time: 1.day.ago)
     cursor = current_range.position
 
@@ -34,7 +34,7 @@ class OhlcRangesEnumeratorTest < ActiveSupport::TestCase
   test 'yield the ranges for the next iteration attributes' do
     asset_pair = asset_pairs(:atomusd)
     duration = 1.day
-    asset_pair.imported_until = Time.current
+    asset_pair.trade_cursor = (Time.current.to_i * 1_000_000_000).to_s
     start_range = OhlcRangeValue.at(duration:, time: 101.days.ago)
     next_iteration_range = OhlcRangeValue.at(duration:, time: 1.day.ago)
 
@@ -51,7 +51,7 @@ class OhlcRangesEnumeratorTest < ActiveSupport::TestCase
   test 'stops when the range includes the asset pairs imported until' do
     asset_pair = asset_pairs(:atomusd)
     duration = 1.day
-    asset_pair.imported_until = Time.current
+    asset_pair.trade_cursor = (Time.current.to_i * 1_000_000_000).to_s
     cursor = OhlcRangeValue.at(duration:, time: Time.current).position
 
     assert_empty OhlcRangesEnumerator.call(asset_pair:, duration:, cursor:).to_a

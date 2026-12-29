@@ -4,7 +4,7 @@ default: &default
     class: CreateKrakenAssetPairsJob
   asset_pair_sync_task:
     schedule: "*/5 * * * *"
-    class: TradeImportJob
+    class: TradeImportSchedulerJob
   schedual_ohlc_generation_task:
     schedule: "*/5 * * * *"
     class: TriggerOhlcGenerationJob

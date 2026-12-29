@@ -3,13 +3,17 @@
 require 'test_helper'
 
 class TriggerOhlcGenerationJobTest < ActiveJob::TestCase
-  test 'enqueus OHLC creation for all assert paris' do
+  test 'enqueues OHLC creation for importing pairs with trades' do
     atomusd = asset_pairs(:atomusd)
     btcusd = asset_pairs(:btcusd)
-    atomusd.update!(imported_until: Time.current)
-    btcusd.update!(imported_until: Time.current, importing: true)
+    btcusd.import
+    trade = Kraken::Trade.new(1, 1, 3, 'b', 'l', '', 1)
+    [atomusd, btcusd].each { |pair| pair.import_trade_page([trade], cursor: '3000000000') }
+
+    atomusd.import_trade_page([Kraken::Trade.new(1, 1, 4, 'b', 'l', '', 2)], cursor: '4000000000')
 
     TriggerOhlcGenerationJob.perform_now
+    assert_enqueued_jobs 2 * Ohlc.durations.size, only: OhlcJob
 
     Ohlc.durations.each do |duration|
       assert_enqueued_with(job: OhlcJob, args: [{ asset_pair: atomusd, duration: }])
@@ -17,9 +21,10 @@ class TriggerOhlcGenerationJobTest < ActiveJob::TestCase
     end
   end
 
-  test 'dose not enuqueue OHLC creation for assets have no imports' do
-    asset_pairs(:atomusd)
-    asset_pairs(:btcusd)
+  test 'skips pairs after an empty initial page' do
+    pair = asset_pairs(:atomusd)
+    pair.import_trade_page([], cursor: '0')
+    assert_nil pair.reload.trade_cursor
 
     assert_no_enqueued_jobs do
       TriggerOhlcGenerationJob.perform_now

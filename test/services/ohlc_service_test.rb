@@ -38,7 +38,7 @@ class OhlcServiceTest < ActiveSupport::TestCase
       Kraken::Trade.new(8, 3, start + 60, 'b', 'l', '', 1),
       Kraken::Trade.new(10, 4, start, 'b', 'l', '', 3)
     ]
-    TradeImportJob.new.each_iteration({ asset_pair:, trades: })
+    asset_pair.import_trade_page(trades, cursor: '4')
 
     OhlcService.call(asset_pair:, ranges: [range])
     candle = Ohlc.find_by!(asset_pair:, iso8601_duration: 'PT1H', range_position: range.position)
