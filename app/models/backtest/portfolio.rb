@@ -6,11 +6,14 @@ class Backtest
       @backtest = backtest
     end
 
-    def execute(ohlc:, action:)
-      return if action == :buy && !can_buy?
-      return if action == :sell && backtest.token_volume.zero?
+    def actionable?(action)
+      action == :buy ? can_buy? : backtest.token_volume.positive?
+    end
 
-      trade = BacktestTradeBuilder.build(ohlc:, backtest:, action:)
+    def execute(market_trade:, range_position:, action:)
+      return unless actionable?(action)
+
+      trade = BacktestTradeBuilder.build(market_trade:, range_position:, backtest:, action:)
       return if trade[:volume].zero?
 
       trade[:settled_value] = settle(**trade)

@@ -6,8 +6,9 @@ class BacktestTradeBuilder
 
   def self.build(**) = new(**).build
 
-  def initialize(ohlc:, backtest:, action:)
-    @ohlc = ohlc
+  def initialize(market_trade:, range_position:, backtest:, action:)
+    @market_trade = market_trade
+    @range_position = range_position
     @action = action
     @backtest = backtest
   end
@@ -20,17 +21,17 @@ class BacktestTradeBuilder
       volume:,
       price:,
       action:,
+      executed_at: market_trade.created_at,
       range_position:
     }
   end
 
   private
 
-  attr_reader :ohlc, :action, :backtest
+  attr_reader :market_trade, :range_position, :action, :backtest
 
-  def asset_pair_id = ohlc.asset_pair_id
-  def iso8601_duration = ohlc.iso8601_duration
-  def range_position = ohlc.range_position
+  def asset_pair_id = backtest.asset_pair_id
+  def iso8601_duration = backtest.iso8601_duration
   def buy? = action == :buy
   def cost_decimals = backtest.asset_pair.cost_decimals
   def usd_volume = backtest.usd_volume
@@ -48,8 +49,8 @@ class BacktestTradeBuilder
   end
 
   def price
-    return ohlc.close * (1 + SLIPPAGE) if buy?
+    return market_trade.price * (1 + SLIPPAGE) if buy?
 
-    ohlc.close * (1 - SLIPPAGE)
+    market_trade.price * (1 - SLIPPAGE)
   end
 end

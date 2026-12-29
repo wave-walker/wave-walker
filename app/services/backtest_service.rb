@@ -19,17 +19,9 @@ class BacktestService
 
   attr_reader :backtest, :smoothed_trends
 
-  def last_range_position = smoothed_trends.last.range_position
-  def last_price = smoothed_trends.last.ohlc.close
+  def last_range_position = smoothed_trends.last&.range_position || backtest.last_range_position
+  def last_price = (smoothed_trends.last || backtest.smoothed_trends.last).ohlc.close
   def current_value = backtest.usd_volume + (backtest.token_volume * last_price)
 
-  def trades
-    portfolio = Backtest::Portfolio.new(backtest)
-    smoothed_trends.filter(&:flip?).filter_map do |smoothed_trend|
-      next unless smoothed_trend.bullish? || smoothed_trend.neutral?
-
-      action = smoothed_trend.bullish? ? :buy : :sell
-      portfolio.execute(ohlc: smoothed_trend.ohlc, action:)
-    end
-  end
+  def trades = Backtest::Execution.new(backtest).trades_for(smoothed_trends)
 end

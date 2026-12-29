@@ -8,12 +8,14 @@ class BacktestServiceTest < ActiveSupport::TestCase
     backtest.update!(usd_volume: 1)
     ohlc = ohlcs(:atom20230101)
     ohlc.close = 2_000_000
+    market_trade(ohlc, 2_000_000)
     trend = SmoothedTrend.new(trend: :bullish, flip: true, range_position: ohlc.range_position, ohlc:)
 
     BacktestService.call(backtest:, smoothed_trends: [trend])
 
     assert_empty backtest.reload.backtest_trades
     assert_equal 1, backtest.usd_volume
+    assert_nil backtest.pending_signal_position
   end
 
   test 'keeps unspent USD across repeated bullish flips and a complete sale' do
@@ -25,6 +27,7 @@ class BacktestServiceTest < ActiveSupport::TestCase
     third = ohlcs(:atom20221203)
     trends = [first, second, third].map do |ohlc|
       ohlc.update!(close: 100)
+      market_trade(ohlc, 100)
       SmoothedTrend.new(trend: :bullish, flip: true, range_position: ohlc.range_position, ohlc:)
     end
     trends.last.trend = :neutral
@@ -46,6 +49,7 @@ class BacktestServiceTest < ActiveSupport::TestCase
     backtest.update!(usd_volume: 0, token_volume: '0.00010')
     ohlc = ohlcs(:atom20230101).dup
     ohlc.update!(asset_pair: pair, close: 100_000, range_position: 1, duration: 1.day)
+    market_trade(ohlc, 100_000)
     trend = SmoothedTrend.new(trend: :neutral, flip: true, range_position: 1, ohlc:)
 
     BacktestService.call(backtest:, smoothed_trends: [trend])
@@ -63,6 +67,7 @@ class BacktestServiceTest < ActiveSupport::TestCase
   test 'trades on a bullish trend flip' do
     ohlc = ohlcs(:atom20230101)
     ohlc.update!(close: 100)
+    market_trade(ohlc, 100)
     backtest = backtests(:atom)
 
     SmoothedMovingAverage.bulk_create(asset_pair: ohlc.asset_pair, duration: ohlc.duration)
@@ -87,6 +92,7 @@ class BacktestServiceTest < ActiveSupport::TestCase
   test 'sells on a neutral trend flip' do
     ohlc = ohlcs(:atom20230101)
     ohlc.update!(close: 100)
+    market_trade(ohlc, 100)
     backtest = backtests(:atom)
     backtest.update!(usd_volume: 0, token_volume: 1000)
 
@@ -163,5 +169,12 @@ class BacktestServiceTest < ActiveSupport::TestCase
     assert_changes 'backtest.reload.current_value', to: 505 do
       BacktestService.call(backtest:, smoothed_trends:)
     end
+  end
+
+  private
+
+  def market_trade(ohlc, price)
+    Trade.create!(id: [ohlc.asset_pair_id, ohlc.range_position], price:, created_at: ohlc.range.end + 6.seconds,
+                  volume: 1, action: :sell, order_type: :market, misc: '')
   end
 end

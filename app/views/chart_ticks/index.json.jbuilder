@@ -40,23 +40,14 @@ json.slowTrends do
 end
 
 json.backtestTrades do
-  json.array!(@ohlcs.filter_map(&:backtest_trade)) do |trade|
-    json.value trade.price.to_f
-    json.time trade.range.end.to_i
-
-    position = "Position size: #{number_to_currency(trade.backtest.current_value)}"
-
-    if trade.buy?
-      json.position :belowBar
-      json.color :green
-      json.shape :arrowUp
-      json.text "BUY @ #{number_to_currency(trade.price)} #{position}"
-    else
-      json.position :aboveBar
-      json.color :red
-      json.shape :arrowDown
-      json.text "SELL @ #{number_to_currency(trade.price)} #{position}"
-    end
+  json.array!(@ohlcs.select { it.smoothed_trend&.signal? }) do |candle|
+    buy = candle.smoothed_trend.bullish?
+    json.value candle.close.to_f
+    json.time candle.range.end.to_i
+    json.position(buy ? :belowBar : :aboveBar)
+    json.color(buy ? :green : :red)
+    json.shape(buy ? :arrowUp : :arrowDown)
+    json.text(buy ? 'BUY signal' : 'SELL signal')
   end
 end
 

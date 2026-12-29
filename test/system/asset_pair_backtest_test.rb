@@ -9,20 +9,23 @@ class AssetPairBacktestTest < ApplicationSystemTestCase
     SmoothedMovingAverage.bulk_create(asset_pair:, duration: 1.day)
     SmoothedTrend.bulk_create_for_duration(asset_pair:, duration: 1.day)
 
+    Trade.create!(id: [asset_pair.id, 1], price: 100, volume: 1, created_at: Time.utc(2023, 1, 8, 0, 0, 6),
+                  action: :sell, order_type: :market, misc: '')
+    Trade.create!(id: [asset_pair.id, 2], price: 100, volume: 1, created_at: Time.utc(2023, 3, 9, 0, 0, 7),
+                  action: :buy, order_type: :market, misc: '')
     BacktestJob.perform_now(backtests(:atom))
 
     visit(root_path)
     click_on('Asset Pairs')
   end
 
-  def test_visualize_backtest_tades
+  test 'the ledger shows market execution times, prices and fees' do
     click_on('ATOMUSD')
-
-    sleep 0.1 # Wait for page to load
-
+    assert_selector '.tv-lightweight-charts'
     scroll_to(find('footer'))
 
-    assert_text('2023-03-08 00:00:00 SELL 942.999346 $10.73 $202.33 $9,913.95')
-    assert_text('2023-01-07 00:00:00 BUY 942.999346 $10.39 $200.00 $9,800.00')
+    assert_text('Executed at')
+    assert_text('2023-03-09 00:00:07 SELL 96.078431 $98.00 $188.31 $9,227.37')
+    assert_text('2023-01-08 00:00:06 BUY 96.078431 $102.00 $200.00 $9,800.00')
   end
 end

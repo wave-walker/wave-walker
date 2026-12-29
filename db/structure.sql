@@ -11,19 +11,6 @@ FOREIGN KEY ("blob_id")
   REFERENCES "active_storage_blobs" ("id")
 );
 CREATE UNIQUE INDEX "index_active_storage_variant_records_uniqueness" ON "active_storage_variant_records" ("blob_id", "variation_digest") /*application='WaveWalker'*/;
-CREATE TABLE "backtest_trades" ("action" varchar NOT NULL, "asset_pair_id" bigint NOT NULL, "created_at" datetime(6) NOT NULL, "fee" decimal NOT NULL, "iso8601_duration" varchar NOT NULL, "price" decimal NOT NULL, "range_position" bigint NOT NULL, "updated_at" datetime(6) NOT NULL, "volume" decimal NOT NULL, "settled_value" decimal /*application='WaveWalker'*/, PRIMARY KEY ("asset_pair_id", "iso8601_duration", "range_position"), CONSTRAINT "fk_rails_9b81f437e7"
-FOREIGN KEY ("asset_pair_id")
-  REFERENCES "asset_pairs" ("id")
-, CONSTRAINT "fk_rails_d36505435c"
-FOREIGN KEY ("asset_pair_id", "iso8601_duration", "range_position")
-  REFERENCES "ohlcs" ("asset_pair_id", "iso8601_duration", "range_position")
-, CONSTRAINT chk_rails_8a5db85d9f CHECK (action IN ('buy', 'sell')), CONSTRAINT chk_rails_f45ff093f8 CHECK (iso8601_duration IN ('PT1H', 'PT4H', 'PT8H', 'P1D', 'P2D', 'P1W')));
-CREATE INDEX "index_backtest_trades_on_asset_pair_id" ON "backtest_trades" ("asset_pair_id") /*application='WaveWalker'*/;
-CREATE TABLE "backtests" ("asset_pair_id" bigint NOT NULL, "created_at" datetime(6) NOT NULL, "current_value" decimal, "iso8601_duration" varchar NOT NULL, "last_range_position" bigint DEFAULT 0 NOT NULL, "token_volume" decimal DEFAULT 0.0 NOT NULL, "updated_at" datetime(6) NOT NULL, "usd_volume" decimal NOT NULL, PRIMARY KEY ("asset_pair_id", "iso8601_duration"), CONSTRAINT "fk_rails_4c83ce810f"
-FOREIGN KEY ("asset_pair_id")
-  REFERENCES "asset_pairs" ("id")
-, CONSTRAINT chk_rails_df09cf9ec9 CHECK (iso8601_duration IN ('PT1H', 'PT4H', 'PT8H', 'P1D', 'P2D', 'P1W')));
-CREATE INDEX "index_backtests_on_asset_pair_id" ON "backtests" ("asset_pair_id") /*application='WaveWalker'*/;
 CREATE TABLE "ohlcs" ("asset_pair_id" bigint NOT NULL, "close" decimal NOT NULL, "created_at" datetime(6) NOT NULL, "high" decimal NOT NULL, "iso8601_duration" varchar NOT NULL, "low" decimal NOT NULL, "open" decimal NOT NULL, "range_position" bigint NOT NULL, "updated_at" datetime(6) NOT NULL, "volume" decimal NOT NULL, PRIMARY KEY ("asset_pair_id", "iso8601_duration", "range_position"), CONSTRAINT "fk_rails_053bf281dc"
 FOREIGN KEY ("asset_pair_id")
   REFERENCES "asset_pairs" ("id")
@@ -56,7 +43,22 @@ CREATE INDEX "index_asset_pairs_on_missing_on_exchange_at" ON "asset_pairs" ("mi
 CREATE UNIQUE INDEX "index_asset_pairs_on_name" ON "asset_pairs" ("name") /*application='WaveWalker'*/;
 CREATE UNIQUE INDEX "index_asset_pairs_on_name_on_exchange" ON "asset_pairs" ("name_on_exchange") /*application='WaveWalker'*/;
 CREATE INDEX "index_trades_on_asset_pair_id_and_created_at_and_id" ON "trades" ("asset_pair_id", "created_at", "id") /*application='WaveWalker'*/;
+CREATE TABLE "backtests" ("asset_pair_id" bigint NOT NULL, "created_at" datetime(6) NOT NULL, "current_value" decimal, "iso8601_duration" varchar NOT NULL, "last_range_position" bigint DEFAULT 0 NOT NULL, "token_volume" decimal DEFAULT 0.0 NOT NULL, "updated_at" datetime(6) NOT NULL, "usd_volume" decimal NOT NULL, "pending_signal_position" bigint, PRIMARY KEY ("asset_pair_id", "iso8601_duration"), CONSTRAINT "fk_rails_4c83ce810f"
+FOREIGN KEY ("asset_pair_id")
+  REFERENCES "asset_pairs" ("id")
+, CONSTRAINT chk_rails_df09cf9ec9 CHECK (iso8601_duration IN ('PT1H', 'PT4H', 'PT8H', 'P1D', 'P2D', 'P1W')));
+CREATE INDEX "index_backtests_on_asset_pair_id" ON "backtests" ("asset_pair_id") /*application='WaveWalker'*/;
+CREATE TABLE "backtest_trades" ("action" varchar NOT NULL, "asset_pair_id" bigint NOT NULL, "created_at" datetime(6) NOT NULL, "fee" decimal NOT NULL, "iso8601_duration" varchar NOT NULL, "price" decimal NOT NULL, "range_position" bigint NOT NULL, "updated_at" datetime(6) NOT NULL, "volume" decimal NOT NULL, "settled_value" decimal, "executed_at" datetime(6) NOT NULL, PRIMARY KEY ("asset_pair_id", "iso8601_duration", "range_position"), CONSTRAINT "fk_rails_9b81f437e7"
+FOREIGN KEY ("asset_pair_id")
+  REFERENCES "asset_pairs" ("id")
+, CONSTRAINT "fk_rails_d36505435c"
+FOREIGN KEY ("asset_pair_id", "iso8601_duration", "range_position")
+  REFERENCES "ohlcs" ("asset_pair_id", "iso8601_duration", "range_position")
+, CONSTRAINT chk_rails_8a5db85d9f CHECK (action IN ('buy', 'sell')), CONSTRAINT chk_rails_f45ff093f8 CHECK (iso8601_duration IN ('PT1H', 'PT4H', 'PT8H', 'P1D', 'P2D', 'P1W')));
+CREATE INDEX "index_backtest_trades_on_asset_pair_id" ON "backtest_trades" ("asset_pair_id") /*application='WaveWalker'*/;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261228234307'),
+('20261228234222'),
 ('20261227143210'),
 ('20261227124423'),
 ('20261227124226'),

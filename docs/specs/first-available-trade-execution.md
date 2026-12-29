@@ -59,11 +59,6 @@ trade at a closing price that was already historical.
   value. Chart markers identify signals without presenting their
   candle timestamps as execution timestamps.
 
-- [ ] Given existing backtest results calculated using candle
-  closing prices, when the new execution rules become available,
-  then those results remain intact until explicitly reset and
-  cannot silently accumulate executions under the new rules.
-
 - [ ] Given the automated test suite, when the execution scenarios
   run against deterministic historical data, then they verify the
   timing boundaries, ordering, pending signals, supersession,

@@ -17,6 +17,8 @@ class SmoothedTrend < ApplicationRecord
     by_duration(duration).where(range_position: OhlcRangeValue.at(duration:, time:).position...)
   }
 
+  def signal? = flip? && (bullish? || neutral?)
+
   def self.bulk_create_for_duration(asset_pair:, duration:, batch_size: BulkQuery::DEFAULT_BATCH_SIZE)
     query = BulkQuery.new(asset_pair:, duration:, batch_size:)
     return if query.empty?

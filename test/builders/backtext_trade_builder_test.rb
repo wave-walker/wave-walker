@@ -3,40 +3,42 @@
 require 'test_helper'
 
 class BacktestTradeBuilderTest < ActiveSupport::TestCase
-  test 'simulates purchase of tokens at close with fee and slippage' do
-    ohlc = ohlcs(:atom20230101)
-    ohlc.close = 100.0
+  test 'simulates purchase of tokens at market with fee and slippage' do
+    range_position = 19_358
+    market_trade = Trade.new(price: 100, created_at: Time.current)
     action = :buy
     backtest = backtests(:atom)
     backtest.usd_volume = 5000.0
     backtest.token_volume = 0
 
-    assert_equal BacktestTradeBuilder.build(ohlc:, action:, backtest:), {
+    assert_equal BacktestTradeBuilder.build(market_trade:, range_position:, action:, backtest:), {
       asset_pair_id: 1,
       iso8601_duration: 'P1D',
       fee: 100,
       volume: 48.039215,
       price: 102,
       action: :buy,
+      executed_at: market_trade.created_at,
       range_position: 19_358
     }
   end
 
-  test 'simulates selling of tokens at close with fee and slippage' do
-    ohlc = ohlcs(:atom20230101)
-    ohlc.close = 150.0
+  test 'simulates selling of tokens at market with fee and slippage' do
+    range_position = 19_358
+    market_trade = Trade.new(price: 150, created_at: Time.current)
     action = :sell
     backtest = backtests(:atom)
     backtest.usd_volume = 0
     backtest.token_volume = 25.0
 
-    assert_equal BacktestTradeBuilder.build(ohlc:, action:, backtest:), {
+    assert_equal BacktestTradeBuilder.build(market_trade:, range_position:, action:, backtest:), {
       asset_pair_id: 1,
       iso8601_duration: 'P1D',
       fee: 73.5,
       volume: 25,
       price: 147,
       action: :sell,
+      executed_at: market_trade.created_at,
       range_position: 19_358
     }
   end

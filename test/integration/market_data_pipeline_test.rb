@@ -3,7 +3,7 @@
 require 'test_helper'
 
 class MarketDataPipelineTest < ActiveJob::TestCase
-  test 'hourly signals settle at the signal candle close with slippage and USD fees' do
+  test 'hourly signals settle on the first eligible market trade with slippage and USD fees' do
     pair = asset_pairs(:atomusd)
     backtest = pair.backtests.create!(duration: 1.hour)
     stub_trade_history(since: 0)
@@ -24,15 +24,7 @@ class MarketDataPipelineTest < ActiveJob::TestCase
     assert_equal [[1027, 'bullish', true], [1028, 'neutral', true]],
                  backtest.smoothed_trends.order(:range_position).pluck(:range_position, :trend, :flip)
 
-    ledger = backtest.backtest_trades.reorder(:range_position)
-    assert_equal [
-      [1027, 'buy', '99.96'.to_d, '98.039215'.to_d, 200, '9799.999931'.to_d],
-      [1028, 'sell', '60.76'.to_d, '98.039215'.to_d, '119.137254'.to_d, '5837.725449'.to_d]
-    ], ledger.pluck(:range_position, :action, :price, :volume, :fee, :settled_value)
-    assert_equal 1028, backtest.reload.last_range_position
-    assert_equal 0, backtest.token_volume
-    assert_equal '5837.725518'.to_d, backtest.usd_volume
-    assert_equal '5837.725518'.to_d, backtest.current_value
+    assert_hourly_results(backtest)
   end
 
   test 'replaying the same trades preserves hourly results and processing progress' do
@@ -73,7 +65,44 @@ class MarketDataPipelineTest < ActiveJob::TestCase
     assert_equal uninterrupted, backtest_result(backtest)
   end
 
+  test 'importing the sale later preserves the first execution and matches a single import' do
+    pair = asset_pairs(:atomusd)
+    backtest = pair.backtests.create!(duration: 1.hour)
+    stub_trade_history(since: 0, trades: trade_history.take(5))
+    process_history(pair, backtest)
+    buy = backtest.reload.backtest_trades.sole
+    assert_predicate buy, :buy?
+    stub_trade_history(since: 1028.hours.to_i + 10, trades: trade_history.last(1))
+
+    process_history(pair, backtest.reload)
+
+    assert_equal buy.attributes, backtest.backtest_trades.find(buy.id).attributes
+    assert_hourly_results(backtest)
+  end
+
   private
+
+  def assert_hourly_results(backtest)
+    ledger = backtest.backtest_trades.reorder(:range_position)
+    assert_ledger(ledger)
+    assert_balances(backtest)
+  end
+
+  def assert_ledger(ledger)
+    assert_equal [
+      [1027, 'buy', '63.24'.to_d, '154.965211'.to_d, 200, '9799.999944'.to_d],
+      [1028, 'sell', '117.6'.to_d, '154.965211'.to_d, '364.478176'.to_d, '17859.430638'.to_d]
+    ], ledger.pluck(:range_position, :action, :price, :volume, :fee, :settled_value)
+    assert_equal [3_700_810, 3_704_410], ledger.pluck(:executed_at).map(&:to_i)
+  end
+
+  def assert_balances(backtest)
+    assert_equal 1028, backtest.reload.last_range_position
+    assert_equal 0, backtest.token_volume
+    assert_equal '17859.430694'.to_d, backtest.usd_volume
+    assert_equal '17859.430694'.to_d, backtest.current_value
+    assert_nil backtest.pending_signal_position
+  end
 
   def uninterrupted_result(backtest)
     result = nil
@@ -111,15 +140,15 @@ class MarketDataPipelineTest < ActiveJob::TestCase
       ['90', '2', 1027.hours.to_i, 'b', 'l', '', 2],
       ['110', '3', 1027.hours.to_i + 1, 'b', 'l', '', 3],
       ['98', '4', 1027.hours.to_i + 2, 's', 'l', '', 4],
-      ['62', '5', 1028.hours.to_i, 's', 'l', '', 5],
+      ['62', '5', 1028.hours.to_i + 10, 's', 'l', '', 5],
       ['120', '6', 1029.hours.to_i + 10, 'b', 'l', '', 6]
     ]
   end
 
-  def stub_trade_history(since:)
+  def stub_trade_history(since:, trades: trade_history)
     stub_request(:get, 'https://api.kraken.com/0/public/Trades')
       .with(query: { count: 1000, pair: 'ATOMUSD', since: })
-      .to_return_json(body: { error: [], result: { ATOMUSD: trade_history, last: '7' } })
+      .to_return_json(body: { error: [], result: { ATOMUSD: trades, last: '7' } })
   end
 
   def process_history(pair, backtest)
