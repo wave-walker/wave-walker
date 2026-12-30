@@ -23,6 +23,6 @@ class NextNewOhlcRangeValueService
   end
 
   def first_trade
-    asset_pair.trades.first
+    asset_pair.trades.in_market_order.first
   end
 end

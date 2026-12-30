@@ -2,7 +2,7 @@
 
 class AssetPairsController < ApplicationController
   def index
-    @asset_pairs = AssetPair.importing.order(:name)
+    @progress = ImportProgress.new(timeframe: params[:iso8601_duration])
   end
 
   def show

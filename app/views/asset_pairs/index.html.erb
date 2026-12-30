@@ -1,32 +1,55 @@
-<h1>Asset pairs</h1>
+<hgroup>
+  <h1>Asset pairs</h1>
+  <p>Import progress · All times UTC</p>
+</hgroup>
 
-<article class="component">
-  <%= link_to 'Import Asset Pair', new_asset_pair_import_path %>
+<% timeframe = @progress.duration.iso8601 %>
+<nav aria-label="Import controls">
+  <ul>
+    <li><%= link_to 'Import Asset Pair', new_asset_pair_import_path, role: 'button' %></li>
+    <li><%= link_to 'Refresh', asset_pairs_path(iso8601_duration: timeframe) %></li>
+  </ul>
+</nav>
+<div role="group" aria-label="Timeframe">
+  <% Ohlc::DURATIONS.each do |duration| %>
+    <%= link_to duration_to_timeframe(duration), asset_pairs_path(iso8601_duration: duration.iso8601),
+                role: 'button', class: ('outline' unless duration == @progress.duration),
+                aria: { current: ('page' if duration == @progress.duration) } %>
+  <% end %>
+</div>
 
-  <table id="asset-pairs">
+<div class="overflow-auto">
+  <table id="asset-pairs" class="striped">
     <thead>
       <tr>
-        <th scope="col">Name</th>
-        <th scope="col">Status</th>
-        <th scope="col">???</th>
-        <th scope="col">???</th>
+        <% ['Pair', 'Processing', 'Latest trade', 'Candle close', 'Trend through', 'Backtest through'].each do |label| %>
+          <th scope="col"><%= label %></th>
+        <% end %>
       </tr>
     </thead>
     <tbody>
-      <% @asset_pairs.each do |asset_pair| %>
+      <% @progress.rows.each do |row| %>
         <tr>
-          <th scope="row"><%= link_to asset_pair.name, asset_pair_path(asset_pair) -%></th>
-          <td>
-            <% if asset_pair.missing_on_exchange? %>
-              Missing on exchange
-            <% else %>
-              Active
-            <% end %>
-          </td>
-          <td>???</td>
-          <td>???</td>
+          <th scope="row"><%= link_to row.pair.name, asset_pair_path(row.pair, iso8601_duration: timeframe) %></th>
+          <td><%= row.status %></td>
+          <% [row.latest_trade, row.candle_close, row.trend_close, row.backtest_close].each do |time| %>
+            <td><%= l(time, format: :table, default: '—') %></td>
+          <% end %>
         </tr>
+      <% end %>
+      <% if @progress.rows.empty? %>
+        <tr><td colspan="6">No active imports.</td></tr>
       <% end %>
     </tbody>
   </table>
-</article>
+</div>
+<details>
+  <summary>How to read progress</summary>
+  <p>Each row shows the first stage with work due. Caught up means processing has reached
+    the imported history. Check the latest trade separately for stale imports.</p>
+  <p>Candles need imports through <%= Ohlc::GENERATION_DELAY.to_i %> seconds after close. Trends need
+    <%= ImportProgress::WARMUP %> candles to warm up.
+    A dash means no checkpoint yet.</p>
+  <p>Refresh after five minutes for imports and candles. Backtests run every four hours.
+    If work stays due and timestamps stop advancing, follow the Background jobs link below.</p>
+</details>

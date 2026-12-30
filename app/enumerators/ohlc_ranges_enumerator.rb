@@ -29,7 +29,7 @@ class OhlcRangesEnumerator
   def cursor = @cursor ||= start_ohlc_range.position
 
   def build_ohlc_ranges
-    cutoff = asset_pair.imported_until - 10.seconds
+    cutoff = Ohlc.generation_cutoff(asset_pair)
 
     (0..99).to_a.filter_map do |index|
       range = OhlcRangeValue.new(position: cursor + index, duration:)

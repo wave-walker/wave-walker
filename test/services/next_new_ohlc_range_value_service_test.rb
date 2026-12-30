@@ -3,6 +3,18 @@
 require 'test_helper'
 
 class NextNewOhlcRangeValueServiceTest < ActiveSupport::TestCase
+  test 'starts with the earliest market time when IDs cross an hourly boundary' do
+    asset_pair = asset_pairs(:atomusd)
+    close = Time.utc(2025, 1, 1, 10)
+    trades = [
+      Kraken::Trade.new(1, 1, close.to_i + 15, 'b', 'l', '', 1),
+      Kraken::Trade.new(1, 1, close.to_i - 1, 'b', 'l', '', 2)
+    ]
+    asset_pair.import_trade_page(trades, cursor: ((close.to_i + 15) * 1_000_000_000).to_s)
+
+    assert_equal close, NextNewOhlcRangeValueService.call(asset_pair:, duration: 1.hour).end_at
+  end
+
   test '.call, returns OhlcRangeValue at first trade when no OHLCs are present' do
     asset_pair = asset_pairs(:atomusd)
     duration = 1.hour

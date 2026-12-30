@@ -71,7 +71,7 @@ Completed. [SmoothedTrend::SMMA_INTERVALS](../app/models/smoothed_trend.rb) maps
 ## 7. Make setup and operations reproducible
 
 - [x] Document setup without the personal flake, database preparation, web and worker startup, first import and focused test commands in the [README](../README.md).
-- [ ] Document how to spot a stalled pair by comparing the latest imported trade, completed candle, trend and backtest position for each relevant duration.
+- [x] Use [Asset Pairs](../app/views/asset_pairs/index.html.erb) to compare the latest trade with candle, trend and backtest progress for each timeframe. Refresh after the relevant scheduling interval to check for stalled progress. Inspect failures and retry jobs in Mission Control.
 - [ ] Document job retries, backup, restore and safe regeneration. Include the checks from section 6.
 
 **Done when** another developer can start from a clean checkout, process a sample pair, identify stale results and rehearse recovery using the documentation alone.
