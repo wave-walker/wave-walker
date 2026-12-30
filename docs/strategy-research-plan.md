@@ -25,7 +25,7 @@ Start each behavior change with a failing Minitest and follow
 
 | Done | Slice | Size | Depends on |
 | --- | --- | --- | --- |
-| [ ] | [01 Trading fee summary](#01-trading-fee-summary) | S | — |
+| [x] | [01 Trading fee summary](#01-trading-fee-summary) | S | — |
 | [ ] | [02 Slippage accounting](#02-slippage-accounting) | S | 01 |
 | [ ] | [03 Trade performance](#03-trade-performance) | M | 01 |
 | [ ] | [04 Equity, maximum drawdown and Calmar ratio](#04-equity-maximum-drawdown-and-calmar-ratio) | M | — |
@@ -47,6 +47,8 @@ Start each behavior change with a failing Minitest and follow
 ## Milestone 1 — Understand the losses
 
 ### 01 Trading fee summary
+
+Verified with `bin/rails test test/models/backtest_test.rb test/system/asset_pair_backtest_test.rb` (11 tests, 23 assertions).
 
 Show total USD fees and their percentage of starting capital above
 the existing ledger. Follow the [full specification](specs/backtest-trading-fees.md).

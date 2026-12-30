@@ -3,6 +3,38 @@
 require 'test_helper'
 
 class BacktestTest < ActiveSupport::TestCase
+  test 'an empty ledger has zero trading fees' do
+    backtest = backtests(:atom)
+
+    assert_equal 0, backtest.total_fees
+    assert_equal 0, backtest.fee_percentage
+  end
+
+  test 'fees include open purchases and sum exact values before display rounding' do
+    backtest = backtests(:atom)
+    backtest.backtest_trades.create!(ohlc: ohlcs(:atom20230101), action: :buy, volume: 1,
+                                     price: 100, fee: '0.004', executed_at: Time.utc(2023, 1, 2))
+
+    assert_equal BigDecimal('0.004'), backtest.total_fees
+
+    backtest.backtest_trades.create!(ohlc: ohlcs(:atom20230102), action: :sell, volume: 1,
+                                     price: 101, fee: '0.004', executed_at: Time.utc(2023, 1, 3))
+
+    assert_equal BigDecimal('0.008'), backtest.total_fees
+    assert_equal BigDecimal('0.00008'), backtest.fee_percentage
+  end
+
+  test 'fees exclude other pairs and durations' do
+    [[asset_pairs(:btcusd), 1.day], [asset_pairs(:atomusd), 1.hour]].each do |asset_pair, duration|
+      other = Backtest.create!(asset_pair:, duration:)
+      candle = Ohlc.create!(asset_pair:, duration:, range_position: 1, open: 1, high: 1, low: 1, close: 1, volume: 1)
+      other.backtest_trades.create!(ohlc: candle, action: :buy, volume: 1, price: 1, fee: 1,
+                                    executed_at: Time.utc(2023, 1, 1))
+    end
+
+    assert_equal 0, backtests(:atom).total_fees
+  end
+
   test 'smoothed_trends, should retrun associated smoothed_trends' do
     ohlcs = [ohlcs(:atom20230101), ohlcs(:atom20230102), ohlcs(:atom20230103)]
 

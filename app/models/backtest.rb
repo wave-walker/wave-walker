@@ -22,6 +22,14 @@ class Backtest < ApplicationRecord
   def new_smoothed_trends = smoothed_trends.where(range_position: next_range_position..)
   def percentage_change = (current_value - BACKTEST_FUND) / BACKTEST_FUND * 100
 
+  def total_fees
+    return backtest_trades.sum(&:fee) if backtest_trades.loaded?
+
+    backtest_trades.sum(:fee)
+  end
+
+  def fee_percentage = total_fees * 100 / BACKTEST_FUND
+
   private
 
   def next_range_position = last_range_position + 1

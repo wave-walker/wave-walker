@@ -1,5 +1,9 @@
 <%= turbo_frame_tag dom_id(@backtest) do %>
   <header>Backtest</header>
+  <p>
+    Total trading fees: <%= number_to_currency(@backtest.total_fees) %>
+    (<%= number_to_percentage(@backtest.fee_percentage, precision: 2) %> of starting capital)
+  </p>
   <table>
     <thead>
       <tr>

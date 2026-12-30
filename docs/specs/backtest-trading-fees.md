@@ -11,33 +11,33 @@ So I can assess how much trading costs contributed to the loss.
 
 ## Acceptance criteria
 
-- [ ] Given a backtest with a purchase fee of $200.00 and a
+- [x] Given a backtest with a purchase fee of $200.00 and a
       sale fee of $188.31, when I open its asset pair page,
       then the backtest summary shows $388.31 in total fees.
 
-- [ ] Given $10,000 in starting capital and $388.31 in fees,
+- [x] Given $10,000 in starting capital and $388.31 in fees,
       when I inspect the summary, then it shows fees equivalent
       to 3.88% of starting capital.
 
-- [ ] Given a backtest without executions, when I inspect its
+- [x] Given a backtest without executions, when I inspect its
       summary, then total fees are $0.00 and 0.00%.
 
-- [ ] Given a backtest with an open position, when I inspect
+- [x] Given a backtest with an open position, when I inspect
       its summary, then the executed purchase fee is included.
 
-- [ ] Given trades belonging to different asset pairs or candle
+- [x] Given trades belonging to different asset pairs or candle
       durations, when I inspect a backtest, then only its own
       trading fees contribute to the total.
 
-- [ ] Given fees with more than 2 decimal places, when the
+- [x] Given fees with more than 2 decimal places, when the
       total is calculated, then the original decimal values
       are summed before display rounding.
 
-- [ ] Given an existing backtest, when I inspect its summary,
+- [x] Given an existing backtest, when I inspect its summary,
       then the individual ledger entries remain visible and
       portfolio balances remain unchanged.
 
-- [ ] Given the focused Minitest suite, when it runs, then
+- [x] Given the focused Minitest suite, when it runs, then
       model tests verify fee calculations and the existing
       browser test verifies the visible fee summary.
 
