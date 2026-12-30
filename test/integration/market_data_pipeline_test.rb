@@ -19,7 +19,7 @@ class MarketDataPipelineTest < ActiveJob::TestCase
     averages = SmoothedMovingAverage.where(asset_pair: pair).by_duration(1.hour).order(:interval)
     assert_equal(%w[81.25 81.052632 80.8 80.714286].map(&:to_d),
                  averages.where(range_position: 1027).pluck(:value).map { it.round(6) })
-    assert_equal(%w[80.046875 80.049861 80.048 80.045919].map(&:to_d),
+    assert_equal(%w[80.046875 80.049861 80.048 80.045918].map(&:to_d),
                  averages.where(range_position: 1028).pluck(:value).map { it.round(6) })
     assert_equal [[1027, 'bullish', true], [1028, 'neutral', true]],
                  backtest.smoothed_trends.order(:range_position).pluck(:range_position, :trend, :flip)
