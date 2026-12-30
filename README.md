@@ -9,13 +9,17 @@ authentication yet. See the [engineering plan](docs/engineering-plan.md) before 
 
 ## Set up a local checkout
 
-Run commands from the repository root. You can skip the personal Nix flake in
-`.envrc` and use your preferred Ruby version manager.
+Run commands from the repository root. Install Ruby 4.0.10 (see [.ruby-version](.ruby-version)),
+a C build toolchain, PostgreSQL 19 with its client and development headers,
+and libvips. Start Redis on localhost port 6379 for [Action Cable](config/cable.yml).
 
-- Install Ruby 4.0.10 (see [.ruby-version](.ruby-version)), a C build toolchain,
-  SQLite with its `sqlite3` CLI and development headers, and libvips.
-- Start Redis on localhost port 6379 for [Action Cable](config/cable.yml).
-  Background jobs use Solid Queue with SQLite.
+With the shared dotfiles checkout, put
+`source ../dotfiles/nix_config/devenv/direnvrc wave-walker` in your local
+`.envrc`, run `direnv allow`, then run `devenv-up` in Fish. This starts a
+checkout-local PostgreSQL server and selects it through `PGHOST`.
+Otherwise start PostgreSQL and use a local role that can create databases.
+Rails parallel tests also need permission to disable foreign key triggers
+when loading fixtures. Use an isolated local test cluster.
 
 ```sh
 gem install bundler -v 4.0.3
@@ -24,8 +28,15 @@ bin/dev
 ```
 
 Setup installs missing gems, runs `bin/rails db:prepare` to initialize the databases
-under `storage/`, and clears logs and temporary files. After pulling migrations,
-run `bin/rails db:prepare` again.
+from `db/schema.rb` and `db/queue_schema.rb`, and clears logs and temporary files.
+Run `bin/rails db:prepare` again after pulling migrations. Start with fresh
+databases. Existing SQLite files are ignored. Scenic keeps the OHLC status
+view in the Ruby schema. Leave financial columns as unconstrained `decimal`
+so PostgreSQL preserves the reported scale.
+
+Development uses `wave_walker_development` and `wave_walker_development_queue`.
+Tests use `wave_walker_test`. For deployed environments set `DATABASE_URL`
+and `QUEUE_DATABASE_URL` to separate PostgreSQL databases.
 
 Open [Wave Walker](http://localhost:3000). In development, [Puma](config/puma.rb)
 starts Solid Queue automatically. Run only `bin/dev`. Stop the server and workers

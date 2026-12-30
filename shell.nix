@@ -11,6 +11,7 @@ pkgs.mkShell {
     libxslt
     zlib
     vips
+    postgresql_19
     wget
     curl
     gnumake

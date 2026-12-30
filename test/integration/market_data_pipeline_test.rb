@@ -56,7 +56,7 @@ class MarketDataPipelineTest < ActiveJob::TestCase
 
     reject_sale_progress do
       error = assert_raises(ActiveRecord::StatementInvalid) { BacktestJob.perform_now(backtest) }
-      assert_match(/sale progress rejected/, error.message)
+      assert_match(/reject_sale_progress/, error.message)
     end
     assert_equal checkpoint, snapshot(pair, backtest)
     BacktestJob.perform_now(Backtest.find(backtest.id))
@@ -80,7 +80,89 @@ class MarketDataPipelineTest < ActiveJob::TestCase
     assert_hourly_results(backtest)
   end
 
+  test 'import preserves exact Kraken prices and volumes' do
+    pair = asset_pairs(:atomusd)
+    stub_trade_history(since: 0, trades: precise_trades)
+
+    TradeImportJob.perform_now(pair)
+
+    assert_equal '0.35802467913580245'.to_d, pair.trades.sum(:volume)
+    assert_equal '100000.00000000002'.to_d, pair.trades.maximum(:price)
+    assert_equal [%w[100000.00000000001 0.12345678901234567].map(&:to_d),
+                  %w[100000.00000000002 0.23456789012345678].map(&:to_d)],
+                 pair.reload.trades.in_market_order.pluck(:price, :volume)
+  end
+
+  test 'hourly candles preserve exact prices and summed volume' do
+    pair = asset_pairs(:atomusd)
+    stub_trade_history(since: 0, trades: precise_trades)
+    TradeImportJob.perform_now(pair)
+
+    OhlcService.call(asset_pair: pair, ranges: [trade_hour])
+
+    assert_equal %w[100000.00000000001 100000.00000000002 100000.00000000001
+                    100000.00000000002 0.35802467913580245].map(&:to_d), hourly_values(pair).sole
+  end
+
+  test 'a separate batch carries the exact close into an empty hour' do
+    pair = asset_pairs(:atomusd)
+    stub_trade_history(since: 0, trades: precise_trades)
+    TradeImportJob.perform_now(pair)
+    OhlcService.call(asset_pair: pair, ranges: [trade_hour])
+
+    OhlcService.call(asset_pair: pair.reload, ranges: [trade_hour.next])
+
+    close = '100000.00000000002'.to_d
+    assert_equal 2, hourly_values(pair).size
+    assert_equal [close, close, close, close, 0], hourly_values(pair).last
+  end
+
+  test 'changing exchange precision preserves exact history on regeneration' do
+    pair = asset_pairs(:atomusd)
+    stub_trade_history(since: 0, trades: precise_trades)
+    TradeImportJob.perform_now(pair)
+    OhlcService.call(asset_pair: pair, ranges: [trade_hour, trade_hour.next])
+    original = hourly_values(pair)
+
+    pair.update!(cost_decimals: 1, lot_decimals: 2)
+    Ohlc.where(asset_pair: pair).by_duration(1.hour).destroy_all
+    OhlcService.call(asset_pair: pair.reload, ranges: [trade_hour, trade_hour.next])
+
+    assert_equal precise_trades.map { it.take(2).map(&:to_d) }, pair.trades.in_market_order.pluck(:price, :volume)
+    assert_equal original, hourly_values(pair)
+  end
+
+  test 'a repeated trade contributes its original exact volume only once' do
+    pair = asset_pairs(:atomusd)
+    stub_trade_history(since: 0, trades: precise_trades.first(1))
+    TradeImportJob.perform_now(pair)
+    repeated = ['99', '1', 1000.hours.to_i, 'b', 'l', '', 1]
+    stub_trade_history(since: pair.reload.trade_cursor, trades: [repeated, precise_trades.last])
+
+    TradeImportJob.perform_now(pair)
+    OhlcService.call(asset_pair: pair, ranges: [trade_hour])
+
+    assert_equal precise_trades.map { it.take(2).map(&:to_d) },
+                 pair.reload.trades.in_market_order.pluck(:price, :volume)
+    assert_equal '0.35802467913580245'.to_d, hourly_values(pair).sole.last
+  end
+
   private
+
+  def precise_trades
+    [
+      ['100000.00000000001', '0.12345678901234567', 1000.hours.to_i, 'b', 'l', '', 1],
+      ['100000.00000000002', '0.23456789012345678', 1000.hours.to_i + 1, 's', 'l', '', 2]
+    ]
+  end
+
+  def trade_hour
+    OhlcRangeValue.at(duration: 1.hour, time: Time.zone.at(1000.hours.to_i))
+  end
+
+  def hourly_values(pair)
+    Ohlc.where(asset_pair: pair).by_duration(1.hour).order(:range_position).pluck(:open, :high, :low, :close, :volume)
+  end
 
   def assert_hourly_results(backtest)
     ledger = backtest.backtest_trades.reorder(:range_position)
@@ -123,15 +205,10 @@ class MarketDataPipelineTest < ActiveJob::TestCase
 
   def reject_sale_progress
     connection = Backtest.connection
-    connection.execute <<~SQL.squish
-      CREATE TEMP TRIGGER reject_sale_progress BEFORE UPDATE OF last_range_position ON backtests
-      WHEN (NEW.asset_pair_id, NEW.iso8601_duration, NEW.last_range_position) IN (
-        SELECT asset_pair_id, iso8601_duration, range_position FROM backtest_trades WHERE action = 'sell')
-      BEGIN SELECT RAISE(ABORT, 'sale progress rejected'); END
-    SQL
+    connection.add_check_constraint :backtests, 'last_range_position <> 1028', name: 'reject_sale_progress'
     yield
   ensure
-    connection.execute('DROP TRIGGER IF EXISTS temp.reject_sale_progress')
+    connection.remove_check_constraint :backtests, name: 'reject_sale_progress'
   end
 
   def trade_history
