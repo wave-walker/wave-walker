@@ -8,6 +8,7 @@ class BacktestsController < ApplicationController
   end
 
   def show
-    @backtest = Backtest.includes(:backtest_trades).find(params.extract_value(:id))
+    @backtest = Backtest.find(params.extract_value(:id))
+    render locals: { report: @backtest.trade_performance }
   end
 end

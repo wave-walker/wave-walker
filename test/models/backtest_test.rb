@@ -55,6 +55,8 @@ class BacktestTest < ActiveSupport::TestCase
 
     assert_equal 0, backtests(:atom).total_fees
     assert_equal 0, backtests(:atom).total_slippage
+    assert_nil backtests(:atom).trade_performance.open_position
+    assert_predicate backtests(:atom).trade_performance, :valid?
   end
 
   test 'smoothed_trends, should retrun associated smoothed_trends' do

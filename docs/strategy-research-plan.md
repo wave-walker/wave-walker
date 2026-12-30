@@ -27,7 +27,7 @@ Start each behavior change with a failing Minitest and follow
 | --- | --- | --- | --- |
 | [x] | [01 Trading fee summary](#01-trading-fee-summary) | S | — |
 | [x] | [02 Slippage accounting](#02-slippage-accounting) | S | 01 |
-| [ ] | [03 Trade performance](#03-trade-performance) | M | 01 |
+| [x] | [03 Trade performance](#03-trade-performance) | M | 01 |
 | [ ] | [04 Equity, maximum drawdown and Calmar ratio](#04-equity-maximum-drawdown-and-calmar-ratio) | M | — |
 | [ ] | [05 Buy-and-hold benchmark](#05-buy-and-hold-benchmark) | M | 04 |
 | [ ] | [06 Independent backtest runs](#06-independent-backtest-runs) | L | 02, 03, 05 |
@@ -73,6 +73,10 @@ already reflected in settlement.
 at $102 and sale at $98 against $100 references show $4 total slippage.
 
 ### 03 Trade performance
+
+[Full specification](specs/backtest-trade-performance.md)
+Verified with 29 focused tests and 150 assertions covering round trips,
+metrics, batching, pipeline recovery and the browser report.
 
 Match purchases to subsequent sales. Report realized net profit or
 loss per round trip, win rate, average win, average loss and profit

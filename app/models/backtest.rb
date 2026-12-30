@@ -40,6 +40,12 @@ class Backtest < ApplicationRecord
   def slippage_percentage = total_slippage * 100 / BACKTEST_FUND
   def execution_cost_percentage = total_execution_costs * 100 / BACKTEST_FUND
 
+  def trade_performance(batch_size: 500)
+    cursor = %i[executed_at range_position asset_pair_id iso8601_duration]
+    trades = backtest_trades.reorder(nil).find_each(cursor:, batch_size:)
+    TradePerformance.new(trades)
+  end
+
   private
 
   def next_range_position = last_range_position + 1

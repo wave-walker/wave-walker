@@ -1,17 +1,20 @@
 <%= turbo_frame_tag dom_id(@backtest) do %>
   <header>Backtest</header>
+  <%= render "performance", report: report %>
+  <h3>Execution costs</h3>
   <p>
-    Total trading fees: <%= number_to_currency(@backtest.total_fees) %>
-    (<%= number_to_percentage(@backtest.fee_percentage, precision: 2) %> of starting capital)
+    Total trading fees: <%= number_to_currency(report.fees) %>
+    (<%= number_to_percentage(report.capital_percentage(report.fees), precision: 2) %> of starting capital)
   </p>
   <p>
-    Total slippage: <%= number_to_currency(@backtest.total_slippage) %>
-    (<%= number_to_percentage(@backtest.slippage_percentage, precision: 2) %> of starting capital)
+    Total slippage: <%= number_to_currency(report.slippage) %>
+    (<%= number_to_percentage(report.capital_percentage(report.slippage), precision: 2) %> of starting capital)
   </p>
   <p>
-    Total execution costs: <%= number_to_currency(@backtest.total_execution_costs) %>
-    (<%= number_to_percentage(@backtest.execution_cost_percentage, precision: 2) %> of starting capital)
+    Total execution costs: <%= number_to_currency(report.execution_costs) %>
+    (<%= number_to_percentage(report.capital_percentage(report.execution_costs), precision: 2) %> of starting capital)
   </p>
+  <h3>Executions</h3>
   <table>
     <thead>
       <tr>
@@ -26,7 +29,7 @@
       </tr>
     </thead>
     <tbody>
-      <% @backtest.backtest_trades.each do |backtest_trade| %>
+      <% report.executions.reverse_each do |backtest_trade| %>
         <tr>
           <td><%= l(backtest_trade.executed_at, format: :table) %></td>
           <td><%= backtest_trade.action.to_s.upcase %></td>
