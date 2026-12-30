@@ -3,7 +3,7 @@
 class TradeImportJob < ApplicationJob
   include ActiveJob::Continuable
 
-  PAGES_PER_RUN = 2
+  PAGES_PER_RUN = 25
 
   queue_as { arguments.first.recent_trades? ? :critical : :low }
   limits_concurrency key: ->(pair) { pair }, on_conflict: :discard
