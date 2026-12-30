@@ -59,6 +59,9 @@ The [recurring schedule](config/recurring.yml) checks imports and schedules
 candle generation every five minutes. It refreshes the catalog and schedules
 backtests every four hours. A new import can take several cycles to show results.
 
+See the [local recovery guide](docs/recovery.md) to retry failed jobs and rebuild
+results on a restored backup.
+
 ## Run tests
 
 For a quick check without contacting Kraken, run the hourly pipeline test.

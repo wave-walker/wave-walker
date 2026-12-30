@@ -1,6 +1,6 @@
 # Wave Walker engineering plan
 
-Based on the review of `27602b9`, checked against `6c2821e`. Each section can become a separate pull request. Wave Walker is in local development. Continue with section 7. Complete section 2 before exposing the app publicly.
+Based on the review of `27602b9`, checked against `6c2821e`. Each section can become a separate pull request. Wave Walker is in local development. Complete section 2 before exposing the app publicly.
 
 For each behavior change, write a failing Minitest first, confirm the failure, then implement and refactor. Use fixtures for persisted examples and stub Kraken at the HTTP boundary. Put new domain logic in `app/models/`. Follow the [project rules](../AGENTS.md).
 
@@ -64,7 +64,7 @@ Completed. [SmoothedTrend::SMMA_INTERVALS](../app/models/smoothed_trend.rb) maps
 - [x] Replay the same six trades from the saved import cursor. Verify that trades, hourly candles, moving averages, trends, simulated trades, balances and processing positions remain unchanged.
 - [x] Verify hourly backtest recovery after a failed progress update. Reject the update after the sale is inserted, check that the entire saved buy checkpoint survives, then retry from persisted state. Compare balances, positions and ledger entries with an uninterrupted run, excluding write timestamps.
 - [x] Verify that importing the sale later preserves the original buy and matches the ledger and balances of a single run.
-- [ ] During the local recovery rehearsal in section 7, restore a backup to a separate database and rebuild affected candles, indicators and backtests. Compare the results with the original and explain any differences. There are no production rankings to replace.
+- [x] During the [local recovery rehearsal](recovery.md) in section 7, restore a backup to a separate database and rebuild affected candles, indicators and backtests. Compare the results with the original and explain any differences. There are no production rankings to replace.
 
 **Done when** every run produces the same expected records without duplicates or gaps, and changes to historical results can be explained.
 
@@ -72,6 +72,6 @@ Completed. [SmoothedTrend::SMMA_INTERVALS](../app/models/smoothed_trend.rb) maps
 
 - [x] Document setup without the personal flake, database preparation, web and worker startup, first import and focused test commands in the [README](../README.md).
 - [x] Use [Asset Pairs](../app/views/asset_pairs/index.html.erb) to compare the latest trade with candle, trend and backtest progress for each timeframe. Refresh after the relevant scheduling interval to check for stalled progress. Inspect failures and retry jobs in Mission Control.
-- [ ] Document job retries, backup, restore and safe regeneration. Include the checks from section 6.
+- [x] Document [job retries, backup, restore and safe regeneration](recovery.md). Include the checks from section 6.
 
 **Done when** another developer can start from a clean checkout, process a sample pair, identify stale results and rehearse recovery using the documentation alone.
