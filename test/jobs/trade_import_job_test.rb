@@ -3,6 +3,20 @@
 require 'test_helper'
 
 class TradeImportJobTest < ActiveJob::TestCase
+  test 'imports ETHUSD trades returned under the Kraken asset codes' do
+    pair = asset_pairs(:atomusd)
+    pair.update!(name: 'ETHUSD', name_on_exchange: 'XETHZUSD', base: 'XETH')
+    trade = ['1582.05000', '0.31601300', 1_798_642_213.457093, 's', 'l', '', 71_668_777]
+    stub_request(:get, 'https://api.kraken.com/0/public/Trades')
+      .with(query: { pair: 'XETHZUSD', since: '0', count: 1000 })
+      .to_return_json(body: { error: [], result: { 'XETHZUSD' => [trade], last: '1798642213457093038' } })
+
+    TradeImportJob.perform_now(pair)
+
+    assert_equal [pair.id, 71_668_777], pair.trades.sole.id
+    assert_equal '1798642213457093038', pair.reload.trade_cursor
+  end
+
   test 'disables imports for a pair Kraken no longer recognizes' do
     pair = asset_pairs(:atomusd)
     stub_request(:get, 'https://api.kraken.com/0/public/Trades')

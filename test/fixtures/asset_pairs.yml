@@ -10,7 +10,7 @@ atomusd:
 btcusd:
   id: 2
   name: BTCUSD
-  name_on_exchange: XBTUSD
+  name_on_exchange: XXBTZUSD
   importing: false
   base: XXBT
   quote: ZUSD

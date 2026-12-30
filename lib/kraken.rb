@@ -29,19 +29,20 @@ module Kraken
     response = connection.get('public/Trades', pair:, since:, count: TRADE_PAGE_SIZE).body
     check_response(response)
 
-    trades = response.dig('result', pair).map { |trade_params| Trade.new(*trade_params) }
+    result = response.fetch('result')
+    trades = result.fetch(pair).map { |trade_params| Trade.new(*trade_params) }
 
-    TradesResponse.new(trades, response.dig('result', 'last'))
+    TradesResponse.new(trades, result.fetch('last'))
   end
 
   def self.asset_pairs
     response = connection.get('public/AssetPairs').body
     check_response(response)
 
-    response.fetch('result').values.filter_map do |pair_params|
+    response.fetch('result').filter_map do |name_on_exchange, pair_params|
       if pair_params['status'] == 'online'
         pair_params.slice('altname', 'quote', 'base', 'cost_decimals',
-                          'lot_decimals')
+                          'lot_decimals').merge('name_on_exchange' => name_on_exchange)
       end
     end
   end

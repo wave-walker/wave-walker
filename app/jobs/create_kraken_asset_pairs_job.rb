@@ -32,7 +32,7 @@ class CreateKrakenAssetPairsJob < ApplicationJob
   end
 
   def mark_missing_usd_pairs(usd_asset_pairs)
-    name_on_exchange_set = usd_asset_pairs.map { |params| params.fetch('altname') }
+    name_on_exchange_set = usd_asset_pairs.map { |params| params.fetch('name_on_exchange') }
 
     AssetPair
       .usd
@@ -45,8 +45,8 @@ class CreateKrakenAssetPairsJob < ApplicationJob
 
   def upsert_usd_pairs(usd_asset_pairs)
     usd_asset_pairs.each do |params|
-      name_on_exchange = params.fetch('altname')
-      name = name_on_exchange.gsub('XBT', 'BTC')
+      name_on_exchange = params.fetch('name_on_exchange')
+      name = params.fetch('altname').gsub('XBT', 'BTC')
 
       asset_pair = AssetPair.find_or_initialize_by(name_on_exchange:)
       asset_pair.update!(

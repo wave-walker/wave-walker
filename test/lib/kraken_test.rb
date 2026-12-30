@@ -11,7 +11,7 @@ class KrakenTest < ActiveSupport::TestCase
           body: {
             error: [],
             result: {
-              'XXBTZEUR' => { altname: 'XXBTZEUR', base: 'XXBT', quote: 'ZEUR', cost_decimals: 2, status: 'online' },
+              'XXBTZEUR' => { altname: 'XBTEUR', base: 'XXBT', quote: 'ZEUR', cost_decimals: 2, status: 'online' },
               'XXLMZEUR' => { altname: 'XXLMZEUR', base: 'XXLM', quote: 'ZEUR', cost_decimals: 3, status: 'offline' }
             }
           }.to_json,
@@ -20,7 +20,9 @@ class KrakenTest < ActiveSupport::TestCase
 
       asset_pairs = Kraken.asset_pairs
 
-      assert_equal [{ 'altname' => 'XXBTZEUR', 'quote' => 'ZEUR', 'base' => 'XXBT', 'cost_decimals' => 2 }], asset_pairs
+      assert_equal [{ 'name_on_exchange' => 'XXBTZEUR', 'altname' => 'XBTEUR',
+                      'quote' => 'ZEUR', 'base' => 'XXBT', 'cost_decimals' => 2 }],
+                   asset_pairs
     end
   end
 

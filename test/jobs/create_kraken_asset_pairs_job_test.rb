@@ -16,7 +16,8 @@ class CreateKrakenAssetPairsJobTest < ActiveJob::TestCase
   test 'refreshes lot precision separately from quote precision for existing and new pairs' do
     btc = asset_pairs(:btcusd)
     pair = { quote: 'ZUSD', cost_decimals: 5, lot_decimals: 8, status: 'online' }
-    result = { btc: pair.merge(altname: 'XBTUSD', base: 'XXBT'), eth: pair.merge(altname: 'ETHUSD', base: 'ETH') }
+    result = { XXBTZUSD: pair.merge(altname: 'XBTUSD', base: 'XXBT'),
+               XETHZUSD: pair.merge(altname: 'ETHUSD', base: 'XETH') }
     stub_request(:get, 'https://api.kraken.com/0/public/AssetPairs')
       .to_return_json(body: { error: [], result: })
 
@@ -25,6 +26,7 @@ class CreateKrakenAssetPairsJobTest < ActiveJob::TestCase
     assert_equal 8, btc.reload.lot_decimals
     assert_equal 5, btc.cost_decimals
     assert_equal 8, AssetPair.find_by!(name: 'ETHUSD').lot_decimals
+    assert_equal 'ETHUSD', AssetPair.find_by!(name_on_exchange: 'XETHZUSD').name
   end
 
   test 'inserts new asset' do
@@ -34,7 +36,7 @@ class CreateKrakenAssetPairsJobTest < ActiveJob::TestCase
       CreateKrakenAssetPairsJob.perform_now
     end
 
-    assert_equal 'ETHUSD', AssetPair.find_by!(name_on_exchange: 'ETHUSD').name
+    assert_equal 'ETHUSD', AssetPair.find_by!(name_on_exchange: 'XETHZUSD').name
   end
 
   test 'ignores existing asset' do
@@ -62,13 +64,14 @@ class CreateKrakenAssetPairsJobTest < ActiveJob::TestCase
   test 'fixes XBT kraken name to BTC' do
     Kraken.stubs(:asset_pairs)
           .returns([
-                     { 'altname' => 'XBTUSD', 'base' => 'XXBT', 'quote' => 'ZUSD', 'cost_decimals' => 5,
+                     { 'name_on_exchange' => 'XXBTZUSD', 'altname' => 'XBTUSD', 'base' => 'XXBT',
+                       'quote' => 'ZUSD', 'cost_decimals' => 5,
                        'lot_decimals' => 8 }
                    ])
 
     CreateKrakenAssetPairsJob.perform_now
 
-    asset_pair = AssetPair.find_by!(name_on_exchange: 'XBTUSD')
+    asset_pair = AssetPair.find_by!(name_on_exchange: 'XXBTZUSD')
 
     assert_equal 'BTCUSD', asset_pair.name
   end
@@ -79,7 +82,8 @@ class CreateKrakenAssetPairsJobTest < ActiveJob::TestCase
 
     Kraken.stubs(:asset_pairs)
           .returns([
-                     { 'altname' => 'ETHUSD', 'base' => 'ETH', 'quote' => 'ZUSD', 'cost_decimals' => 5,
+                     { 'name_on_exchange' => 'XETHZUSD', 'altname' => 'ETHUSD', 'base' => 'XETH',
+                       'quote' => 'ZUSD', 'cost_decimals' => 5,
                        'lot_decimals' => 8 }
                    ])
 
@@ -95,7 +99,8 @@ class CreateKrakenAssetPairsJobTest < ActiveJob::TestCase
 
     Kraken.stubs(:asset_pairs)
           .returns([
-                     { 'altname' => 'XBTUSD', 'base' => 'XXBT', 'quote' => 'ZUSD', 'cost_decimals' => 5,
+                     { 'name_on_exchange' => 'XXBTZUSD', 'altname' => 'XBTUSD', 'base' => 'XXBT',
+                       'quote' => 'ZUSD', 'cost_decimals' => 5,
                        'lot_decimals' => 8 }
                    ])
 
@@ -107,7 +112,8 @@ class CreateKrakenAssetPairsJobTest < ActiveJob::TestCase
   def stub_asset_pairs_api
     Kraken.stubs(:asset_pairs)
           .returns([
-                     { 'altname' => 'ETHUSD', 'base' => 'ETH', 'quote' => 'ZUSD', 'cost_decimals' => 5,
+                     { 'name_on_exchange' => 'XETHZUSD', 'altname' => 'ETHUSD', 'base' => 'XETH',
+                       'quote' => 'ZUSD', 'cost_decimals' => 5,
                        'lot_decimals' => 8 }
                    ])
   end
