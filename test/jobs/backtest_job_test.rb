@@ -49,6 +49,7 @@ class BacktestJobTest < ActiveJob::TestCase
     BacktestJob.perform_now(backtest.reload)
 
     buy = backtest.reload.backtest_trades.sole
+    assert_equal 100, buy.reference_price
     assert_equal 102, buy.price
     assert_equal candle.range.end + 6.seconds, buy.executed_at
     assert_equal '96.078431'.to_d, buy.volume

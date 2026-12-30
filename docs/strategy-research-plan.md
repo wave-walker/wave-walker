@@ -26,7 +26,7 @@ Start each behavior change with a failing Minitest and follow
 | Done | Slice | Size | Depends on |
 | --- | --- | --- | --- |
 | [x] | [01 Trading fee summary](#01-trading-fee-summary) | S | — |
-| [ ] | [02 Slippage accounting](#02-slippage-accounting) | S | 01 |
+| [x] | [02 Slippage accounting](#02-slippage-accounting) | S | 01 |
 | [ ] | [03 Trade performance](#03-trade-performance) | M | 01 |
 | [ ] | [04 Equity, maximum drawdown and Calmar ratio](#04-equity-maximum-drawdown-and-calmar-ratio) | M | — |
 | [ ] | [05 Buy-and-hold benchmark](#05-buy-and-hold-benchmark) | M | 04 |
@@ -48,7 +48,7 @@ Start each behavior change with a failing Minitest and follow
 
 ### 01 Trading fee summary
 
-Verified with `bin/rails test test/models/backtest_test.rb test/system/asset_pair_backtest_test.rb` (11 tests, 23 assertions).
+Implemented in `23a6971`. Verified with `bin/rails test test/models/backtest_test.rb test/system/asset_pair_backtest_test.rb` (11 tests, 23 assertions).
 
 Show total USD fees and their percentage of starting capital above
 the existing ledger. Follow the [full specification](specs/backtest-trading-fees.md).
@@ -57,6 +57,12 @@ the existing ledger. Follow the [full specification](specs/backtest-trading-fees
 including fees on open positions, without changing portfolio balances.
 
 ### 02 Slippage accounting
+
+[Full specification](specs/backtest-slippage-accounting.md)
+
+Verified with 39 focused tests and 160 assertions covering execution,
+accounting, replay, recovery and the browser ledger. The migration
+rolled back and reapplied on the test database.
 
 Preserve each execution's market reference price. Multiply executed
 volume by the adverse price difference, reversing the sign for sales.

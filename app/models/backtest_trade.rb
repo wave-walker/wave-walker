@@ -12,4 +12,9 @@ class BacktestTrade < ApplicationRecord
   enum :action, { buy: 'buy', sell: 'sell' }
 
   def value = settled_value || (price * volume)
+
+  def slippage_cost
+    difference = buy? ? price - reference_price : reference_price - price
+    difference * volume
+  end
 end

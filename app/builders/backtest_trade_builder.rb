@@ -15,10 +15,10 @@ class BacktestTradeBuilder
 
   def build
     {
-      asset_pair_id:,
-      iso8601_duration:,
+      asset_pair_id:, iso8601_duration:,
       fee:,
       volume:,
+      reference_price: market_trade.price,
       price:,
       action:,
       executed_at: market_trade.created_at,

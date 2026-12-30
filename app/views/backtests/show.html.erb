@@ -4,13 +4,23 @@
     Total trading fees: <%= number_to_currency(@backtest.total_fees) %>
     (<%= number_to_percentage(@backtest.fee_percentage, precision: 2) %> of starting capital)
   </p>
+  <p>
+    Total slippage: <%= number_to_currency(@backtest.total_slippage) %>
+    (<%= number_to_percentage(@backtest.slippage_percentage, precision: 2) %> of starting capital)
+  </p>
+  <p>
+    Total execution costs: <%= number_to_currency(@backtest.total_execution_costs) %>
+    (<%= number_to_percentage(@backtest.execution_cost_percentage, precision: 2) %> of starting capital)
+  </p>
   <table>
     <thead>
       <tr>
         <th scope="col">Executed at</th>
         <th scope="col">Action</th>
         <th scope="col">Volume</th>
-        <th scope="col">Price</th>
+        <th scope="col">Market price</th>
+        <th scope="col">Execution price</th>
+        <th scope="col">Slippage</th>
         <th scope="col">Fee</th>
         <th scope="col">Value</th>
       </tr>
@@ -21,7 +31,9 @@
           <td><%= l(backtest_trade.executed_at, format: :table) %></td>
           <td><%= backtest_trade.action.to_s.upcase %></td>
           <td><%= number_with_delimiter(backtest_trade.volume) %></td>
+          <td><%= number_to_currency(backtest_trade.reference_price) %></td>
           <td><%= number_to_currency(backtest_trade.price) %></td>
+          <td><%= number_to_currency(backtest_trade.slippage_cost) %></td>
           <td><%= number_to_currency(backtest_trade.fee) %></td>
           <td><%= number_to_currency(backtest_trade.value) %></td>
         </tr>

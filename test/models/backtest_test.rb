@@ -8,31 +8,53 @@ class BacktestTest < ActiveSupport::TestCase
 
     assert_equal 0, backtest.total_fees
     assert_equal 0, backtest.fee_percentage
+    assert_equal 0, backtest.total_slippage
+    assert_equal 0, backtest.total_execution_costs
   end
 
   test 'fees include open purchases and sum exact values before display rounding' do
     backtest = backtests(:atom)
     backtest.backtest_trades.create!(ohlc: ohlcs(:atom20230101), action: :buy, volume: 1,
-                                     price: 100, fee: '0.004', executed_at: Time.utc(2023, 1, 2))
+                                     reference_price: 100, price: 100, fee: '0.004', executed_at: Time.utc(2023, 1, 2))
 
     assert_equal BigDecimal('0.004'), backtest.total_fees
 
     backtest.backtest_trades.create!(ohlc: ohlcs(:atom20230102), action: :sell, volume: 1,
-                                     price: 101, fee: '0.004', executed_at: Time.utc(2023, 1, 3))
+                                     reference_price: 101, price: 101, fee: '0.004', executed_at: Time.utc(2023, 1, 3))
 
     assert_equal BigDecimal('0.008'), backtest.total_fees
     assert_equal BigDecimal('0.00008'), backtest.fee_percentage
+    assert_equal 0, backtest.total_slippage
   end
 
-  test 'fees exclude other pairs and durations' do
+  test 'execution costs include open purchases and sum exact price differences on both sides' do
+    backtest = backtests(:atom)
+    buy = backtest.backtest_trades.create!(
+      ohlc: ohlcs(:atom20230101), action: :buy, volume: 10, fee: 1, executed_at: Time.utc(2023, 1, 2),
+      reference_price: '100.00000000001', price: 102
+    )
+    assert_equal '100.00000000001'.to_d, buy.reload.reference_price
+    assert_equal '19.9999999999'.to_d, backtest.total_slippage
+
+    sell = backtest.backtest_trades.create!(
+      ohlc: ohlcs(:atom20230102), action: :sell, volume: 10, fee: 1, executed_at: Time.utc(2023, 1, 3),
+      reference_price: 100, price: 98
+    )
+    assert_equal 20, sell.slippage_cost
+    assert_equal '39.9999999999'.to_d, backtest.total_slippage
+    assert_equal '41.9999999999'.to_d, backtest.total_execution_costs
+  end
+
+  test 'costs exclude other pairs and durations' do
     [[asset_pairs(:btcusd), 1.day], [asset_pairs(:atomusd), 1.hour]].each do |asset_pair, duration|
       other = Backtest.create!(asset_pair:, duration:)
       candle = Ohlc.create!(asset_pair:, duration:, range_position: 1, open: 1, high: 1, low: 1, close: 1, volume: 1)
-      other.backtest_trades.create!(ohlc: candle, action: :buy, volume: 1, price: 1, fee: 1,
+      other.backtest_trades.create!(ohlc: candle, action: :buy, volume: 1, reference_price: 0.9, price: 1, fee: 1,
                                     executed_at: Time.utc(2023, 1, 1))
     end
 
     assert_equal 0, backtests(:atom).total_fees
+    assert_equal 0, backtests(:atom).total_slippage
   end
 
   test 'smoothed_trends, should retrun associated smoothed_trends' do

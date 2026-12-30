@@ -171,6 +171,7 @@ class MarketDataPipelineTest < ActiveJob::TestCase
   end
 
   def assert_ledger(ledger)
+    assert_equal [62, 120], ledger.pluck(:reference_price)
     assert_equal [
       [1027, 'buy', '63.24'.to_d, '154.965211'.to_d, 200, '9799.999944'.to_d],
       [1028, 'sell', '117.6'.to_d, '154.965211'.to_d, '364.478176'.to_d, '17859.430638'.to_d]

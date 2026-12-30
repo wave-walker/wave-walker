@@ -30,6 +30,16 @@ class Backtest < ApplicationRecord
 
   def fee_percentage = total_fees * 100 / BACKTEST_FUND
 
+  def total_slippage
+    return backtest_trades.sum(&:slippage_cost) if backtest_trades.loaded?
+
+    backtest_trades.reorder(nil).find_each.sum(&:slippage_cost)
+  end
+
+  def total_execution_costs = total_fees + total_slippage
+  def slippage_percentage = total_slippage * 100 / BACKTEST_FUND
+  def execution_cost_percentage = total_execution_costs * 100 / BACKTEST_FUND
+
   private
 
   def next_range_position = last_range_position + 1
