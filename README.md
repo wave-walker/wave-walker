@@ -28,9 +28,8 @@ under `storage/`, and clears logs and temporary files. After pulling migrations,
 run `bin/rails db:prepare` again.
 
 Open [Wave Walker](http://localhost:3000). In development, [Puma](config/puma.rb)
-starts Solid Queue automatically. Run only `bin/dev` and leave `JOB_CONCURRENCY`
-at its default of one. A separate `bin/jobs` process would have its own Kraken
-rate limiter. Stop the server and worker together with Ctrl-C.
+starts Solid Queue automatically. Run only `bin/dev`. Stop the server and workers
+together with Ctrl-C.
 
 ## Import one pair
 
