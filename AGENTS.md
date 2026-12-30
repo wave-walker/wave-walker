@@ -2,6 +2,9 @@
 
 ## Development
 
+- Wave Walker is pre-production and will start with a fresh database.
+  For now, ignore existing data when planning changes. Skip data migrations
+  and backfills. Follow the database rules for schema changes.
 - Start the app with `bin/dev`. Development Puma starts Solid Queue automatically.
   Do not run `bin/jobs` alongside it.
 
