@@ -131,3 +131,14 @@ trade selection and how the portfolio changes on execution.
 - When and how should a backtest round proposed prices, volumes and
   fees? If a proposal violates an increment, should the backtest
   adjust it or reject it?
+
+## TODO
+
+After [exact market history](../specs/exact-market-history.md) and
+[exact trend signals](../specs/exact-trend-signals.md), these tasks remain.
+
+- Look up historical price and volume increments at execution time.
+- Resolve the [open questions](#unresolved) and enforce those rules
+  before executing a trade.
+- Preserve exact balances and unspent USD after applying each fee once.
+- Review display rounding for prices, volumes, indicators and fees.
