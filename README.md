@@ -84,3 +84,15 @@ bin/rails test test/integration/market_data_pipeline_test.rb
 
 Run `bin/rails test` for the regular suite. Browser tests use headless Chrome
 through Selenium and run separately with `bin/rails test:system`.
+
+## Research references
+
+- [rotki](https://github.com/rotki/rotki) — Compare how it imports exchange
+  history, tracks asset balances and accounts for trading fees.
+- [Freqtrade](https://github.com/freqtrade/freqtrade) — Compare how its
+  backtests turn candle signals into simulated orders and handle exchange
+  precision and fees.
+
+Use the [backtest execution rules](docs/domains/backtest-execution.md) and
+[numerical correctness rules](docs/domains/numerical-correctness.md) to
+evaluate which approaches fit Wave Walker.
