@@ -1,13 +1,11 @@
 # Numerical correctness
 
-Wave Walker must preserve the values Kraken reports and the exact
-results of calculations that depend on them. Exchange rules constrain
-what a backtest can execute. Display rounding affects only what a
-reader sees.
+Wave Walker preserves Kraken’s reported prices and volumes exactly.
+The strategy rounds smoothed moving averages to 18 decimal places.
+Exchange increments constrain order execution. Display rounding
+affects only what a reader sees.
 
-These are domain requirements. The current implementation still
-[rounds the initial moving average](../../test/models/smoothed_moving_average_test.rb)
-and uses [existing portfolio rounding rules](../engineering-plan.md#1-reconcile-backtest-balances-before-trusting-rankings).
+The current implementation still uses [existing portfolio rounding rules](../engineering-plan.md#1-reconcile-backtest-balances-before-trusting-rankings).
 The [open questions](#unresolved) concern the rules to use when
 simulating historical executions.
 
@@ -52,14 +50,27 @@ Any of these values can be displayed independently of execution.
 
 ### Strategy evaluation
 
-- **Whenever** an indicator is calculated → retain the exact result
-  for subsequent calculations and comparisons, including when
-  processing resumes. Exchange increments do not limit indicators.
-- **Whenever** an intermediate result has a non-terminating decimal
-  expansion → preserve its value throughout subsequent calculations.
-  For example, an average of `1/3` multiplied by three must give
-  `1`. Reusing a displayed `0.33` would give `0.99` and could
-  change a signal.
+For each interval of `n` candles, use the candle midpoint
+`(high + low) / 2` as the input. Use decimal arithmetic throughout.
+
+1. Seed the average with the arithmetic mean of the first `n` midpoints.
+2. For each later candle, calculate
+   `(previous_average × (n − 1) + midpoint) / n`.
+3. Round each completed average, including the seed, to **18 decimal
+   places** using half-up rounding (ties away from zero). Keep the
+   midpoints and intermediate sums unrounded.
+
+Store the rounded result in PostgreSQL `NUMERIC`. Use that same value
+for the next calculation and trend comparisons, whether processing
+continues in memory or resumes from the database. For example, a seed
+of `1/3` becomes `0.333333333333333333`. Retaining extra digits in memory
+would let batch boundaries change later results.
+
+Compare the four rounded averages directly. A difference smaller than
+one exchange tick can change the trend. Values equal at 18 decimal
+places compare as equal. Neither exchange precision nor chart formatting
+changes the calculation. Apply the pair’s increments when evaluating
+an order for execution.
 
 ### Backtest execution
 
@@ -104,8 +115,8 @@ asset pair and interval.
 
 ### Indicator calculation
 
-Preserves the inputs, intermediate results and final value needed
-to continue the calculation and evaluate signals exactly.
+Stores the rounded average for each pair, duration, interval and candle
+so resumed calculations reproduce the same values and signals.
 
 ### Backtest
 
@@ -135,7 +146,7 @@ trade selection and how the portfolio changes on execution.
 ## TODO
 
 After [exact market history](../specs/exact-market-history.md) and
-[exact trend signals](../specs/exact-trend-signals.md), these tasks remain.
+[reproducible trend signals](../specs/exact-trend-signals.md), these tasks remain.
 
 - Look up historical price and volume increments at execution time.
 - Resolve the [open questions](#unresolved) and enforce those rules

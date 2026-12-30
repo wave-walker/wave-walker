@@ -2,6 +2,7 @@
 
 class SmoothedMovingAverage < ApplicationRecord
   INTERVALS = SmoothedTrend::SMMA_INTERVALS.values.freeze
+  DECIMAL_PLACES = 18
 
   include DurationConcern
 
@@ -27,13 +28,14 @@ class SmoothedMovingAverage < ApplicationRecord
   def self.create_initial_sma(asset_pair:, duration:, interval:)
     ohlcs = Ohlc.where(asset_pair:)
                 .by_duration(duration)
+                .select(:range_position, :high, :low)
                 .order(:range_position)
-                .limit(interval)
+                .limit(interval).to_a
 
-    return if ohlcs.count != interval
+    return if ohlcs.size != interval
 
     range_position = ohlcs.last.range_position
-    value = (ohlcs.sum(&:hl2) / interval).round(asset_pair.cost_decimals)
+    value = rounded_average(ohlcs.sum(&:hl2), interval)
 
     create!(asset_pair:, duration:, range_position:, interval:, value:)
   end
@@ -44,17 +46,23 @@ class SmoothedMovingAverage < ApplicationRecord
 
     return unless start_smma
 
-    range_position = start_smma.range_position
     value = start_smma.value
 
-    Ohlc.where(asset_pair:, range_position: (range_position + 1)..).by_duration(duration).in_batches(of: 50) do |ohlcs|
-      records = ohlcs.map do |ohlc|
-        value = ((value * (interval - 1)) + ohlc.hl2) / interval
-        range_position += 1
+    candles = Ohlc.where(asset_pair:, range_position: (start_smma.range_position + 1)..).by_duration(duration)
+    candles = candles.select(:asset_pair_id, :iso8601_duration, :range_position, :high, :low)
+    candles.find_in_batches(batch_size: 50) do |batch|
+      records = batch.map do |ohlc|
+        value = rounded_average((value * (interval - 1)) + ohlc.hl2, interval)
 
-        { asset_pair_id: asset_pair.id, iso8601_duration: duration.iso8601, range_position:, interval:, value: }
+        { asset_pair_id: asset_pair.id, iso8601_duration: duration.iso8601, range_position: ohlc.range_position,
+          interval:, value: }
       end
       insert_all! records # rubocop:disable Rails/SkipsModelValidations
     end
   end
+
+  def self.rounded_average(total, interval)
+    (total / interval).round(DECIMAL_PLACES, :half_up)
+  end
+  private_class_method :rounded_average
 end

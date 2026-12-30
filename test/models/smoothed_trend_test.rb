@@ -295,7 +295,8 @@ class SmoothedTrendTest < ActiveSupport::TestCase
       asset_pair:,
       iso8601_duration:,
       range_position: 1000,
-      values: { 16 => 100.0, 19 => 98.0, 25 => 96.0, 28 => 94.0 }
+      values: { 16 => '1.0060625', 19 => '1.006052631578947368',
+                25 => '1.00604', 28 => '1.006035714285714286' }
     )
 
     # Position 1001: neutral (trend change from bullish)
@@ -303,7 +304,8 @@ class SmoothedTrendTest < ActiveSupport::TestCase
       asset_pair:,
       iso8601_duration:,
       range_position: 1001,
-      values: { 16 => 98.0, 19 => 100.0, 25 => 96.0, 28 => 94.0 }
+      values: { 16 => '1.00600234375', 19 => '1.006002493074792243',
+                25 => '1.0060024', 28 => '1.006002295918367347' }
     )
 
     # Position 1002: neutral (no trend change)
@@ -340,11 +342,11 @@ class SmoothedTrendTest < ActiveSupport::TestCase
 
     # First trend should be bullish with flip=true (no previous trend)
     assert_equal 'bullish', bullish_trend.trend
-    assert bullish_trend.flip
+    assert_predicate bullish_trend, :signal?
 
     # Second trend should be neutral with flip=true (changed from bullish)
     assert_equal 'neutral', neutral_trend1.trend
-    assert neutral_trend1.flip
+    assert_predicate neutral_trend1, :signal?
 
     # Third trend should be neutral with flip=false (stayed neutral)
     assert_equal 'neutral', neutral_trend2.trend

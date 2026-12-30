@@ -1,8 +1,8 @@
-# Exact trend signals
+# Reproducible trend signals
 
-Calculate smoothed moving averages exactly from stored candles and use
-them to generate signals on the existing chart, including after
-processing resumes.
+Calculate smoothed moving averages from stored candles using the
+[18-decimal rounding rule](../domains/numerical-correctness.md#strategy-evaluation).
+The chart must show the same signals regardless of when processing pauses.
 
 ## Job story
 
@@ -19,35 +19,55 @@ So I can trust the signal when evaluating the strategy.
 - [ ] Given that history, when the following candle closes with high
       and low both equal to 1.0051, then the chart shows a SELL signal
       on that candle because the trend becomes neutral.
-- [ ] Given the same candle history, when the pair's cost precision
-      changes and the indicators are calculated afresh, then the
-      moving averages, trends and signals remain identical.
-- [ ] Given an indicator calculation with a non-terminating decimal
-      result, when processing resumes from saved progress, then all
-      four moving averages retain their exact mathematical values
-      and produce the same trends and signals as uninterrupted
-      processing.
+- [ ] Given a pair with a price tick of `0.01` and 27 hourly candles
+      with high and low both `100.00`, when the next candle has high
+      and low both `100.01`, then the chart shows a BUY signal even
+      though the fast and slow averages differ by less than one tick.
+- [ ] Given the same candle history, when the pair's price, cost or
+      volume precision changes and the indicators are recalculated,
+      then the moving averages, trends and signals remain identical.
+- [ ] Given an initial mean of `1/3`, when the seed is saved and
+      reloaded, then its value is `0.333333333333333333`. An exact
+      halfway result of `1.0000000000000000005` rounds to
+      `1.000000000000000001`.
+- [ ] Given the first example, when processing stops after candle 28
+      and resumes from the stored averages for candle 29, then all four
+      averages match the table below. Uninterrupted processing produces
+      the same values, trends and chart markers.
 - [ ] Given previously processed candles, when processing runs again
       without new candles, then existing results remain unchanged
       and no duplicate signals appear.
 - [ ] Given the examples above, when the focused Minitest suite runs,
-      then it verifies exact indicator values after reload and the
-      resulting chart markers without numerical tolerances for
-      indicator calculations.
+      then model tests compare reloaded decimals without tolerances
+      and verify bullish and neutral signals. Existing chart tests
+      cover marker rendering.
+
+## Expected values
+
+Each row identifies an interval in hours. Candle 29 uses the rounded
+value from candle 28. Trailing zeros show the calculation scale.
+
+| Interval | Candle 28 (BUY) | Candle 29 (SELL) |
+| ---: | ---: | ---: |
+| 16 | 1.006062500000000000 | 1.006002343750000000 |
+| 19 | 1.006052631578947368 | 1.006002493074792243 |
+| 25 | 1.006040000000000000 | 1.006002400000000000 |
+| 28 | 1.006035714285714286 | 1.006002295918367347 |
 
 ## Where to look
 
-Paths as of `9b6d665`. Where the code was, not what to build.
-
-- `docs/domains/numerical-correctness.md` — defines exact indicator
-  arithmetic and the boundary between calculation and display.
-- `app/models/smoothed_moving_average.rb` — rounds the initial average
-  and resumes calculations from persisted values.
-- `app/models/smoothed_trend/bulk_builder.rb` — compares all four
-  averages and detects trend changes.
+- `app/models/smoothed_moving_average.rb` — calculates the seed and
+  subsequent averages and resumes from stored progress.
+- `app/models/smoothed_trend/bulk_query.rb` — loads the four averages
+  for each candle.
+- `app/models/smoothed_trend/bulk_builder.rb` — compares the averages
+  and detects trend changes.
 - `app/views/chart_ticks/index.json.jbuilder` — exposes trend colors
-  and signal markers to the existing chart.
-- `test/models/smoothed_moving_average_test.rb` — currently requires
-  seed rounding. Run `bin/rails test test/models/smoothed_moving_average_test.rb`.
-- `test/integration/backtest_signals_test.rb` — checks chart marker
-  labels and timestamps. Run `bin/rails test test/integration/backtest_signals_test.rb`.
+  and signal markers to the chart.
+
+Run the focused tests with
+
+```sh
+bin/rails test test/models/smoothed_moving_average_test.rb \
+  test/models/smoothed_trend_test.rb
+```
