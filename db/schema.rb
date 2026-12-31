@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_234833) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_105030) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -79,6 +79,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_234833) do
     t.decimal "settled_value"
     t.datetime "executed_at", null: false
     t.decimal "reference_price", null: false
+    t.index ["asset_pair_id", "iso8601_duration", "executed_at", "range_position"], name: "index_backtest_trades_on_execution_order"
     t.index ["asset_pair_id"], name: "index_backtest_trades_on_asset_pair_id"
   end
 

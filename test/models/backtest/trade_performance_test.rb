@@ -60,12 +60,13 @@ class TradePerformanceTest < ActiveSupport::TestCase
     assert_not report(buy, trade(:sell, 100, volume: 2)).valid?
   end
 
-  test 'the report includes every round trip and execution' do
+  test 'the report retains only the selected page and totals every round trip' do
     trades = [trade(:buy, 99), trade(:sell, 110)] * 51
     result = report(*trades)
 
-    assert_equal 51, result.round_trips.size
-    assert_equal trades, result.executions
+    assert_equal 51, result.closed
+    assert_equal 1, result.round_trips.size
+    assert_equal trades.last(2), result.executions
     assert_equal 510, result.net_profit
   end
 

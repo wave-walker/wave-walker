@@ -1,5 +1,16 @@
 <%= turbo_frame_tag dom_id(@backtest) do %>
   <header>Backtest</header>
+  <% if report.pages > 1 %>
+    <nav aria-label="Execution history">
+      <% if report.page > 1 %>
+        <%= link_to "Older executions", backtest_path(@backtest, page: report.page - 1) %>
+      <% end %>
+      <span>Page <%= report.page %> of <%= report.pages %></span>
+      <% if report.page < report.pages %>
+        <%= link_to "Newer executions", backtest_path(@backtest, page: report.page + 1) %>
+      <% end %>
+    </nav>
+  <% end %>
   <%= render "performance", report: report %>
   <h3>Execution costs</h3>
   <p>

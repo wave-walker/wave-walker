@@ -22,28 +22,10 @@ class Backtest < ApplicationRecord
   def new_smoothed_trends = smoothed_trends.where(range_position: next_range_position..)
   def percentage_change = (current_value - BACKTEST_FUND) / BACKTEST_FUND * 100
 
-  def total_fees
-    return backtest_trades.sum(&:fee) if backtest_trades.loaded?
-
-    backtest_trades.sum(:fee)
-  end
-
-  def fee_percentage = total_fees * 100 / BACKTEST_FUND
-
-  def total_slippage
-    return backtest_trades.sum(&:slippage_cost) if backtest_trades.loaded?
-
-    backtest_trades.reorder(nil).find_each.sum(&:slippage_cost)
-  end
-
-  def total_execution_costs = total_fees + total_slippage
-  def slippage_percentage = total_slippage * 100 / BACKTEST_FUND
-  def execution_cost_percentage = total_execution_costs * 100 / BACKTEST_FUND
-
-  def trade_performance(batch_size: 500)
+  def trade_performance(batch_size: 500, page: nil)
     cursor = %i[executed_at range_position asset_pair_id iso8601_duration]
     trades = backtest_trades.reorder(nil).find_each(cursor:, batch_size:)
-    TradePerformance.new(trades)
+    BacktestTrade.uncached { TradePerformance.new(trades, page:) }
   end
 
   private

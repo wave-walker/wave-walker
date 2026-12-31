@@ -4,12 +4,12 @@ require 'test_helper'
 
 class BacktestTest < ActiveSupport::TestCase
   test 'an empty ledger has zero trading fees' do
-    backtest = backtests(:atom)
+    report = backtests(:atom).trade_performance
 
-    assert_equal 0, backtest.total_fees
-    assert_equal 0, backtest.fee_percentage
-    assert_equal 0, backtest.total_slippage
-    assert_equal 0, backtest.total_execution_costs
+    assert_equal 0, report.fees
+    assert_equal 0, report.capital_percentage(report.fees)
+    assert_equal 0, report.slippage
+    assert_equal 0, report.execution_costs
   end
 
   test 'fees include open purchases and sum exact values before display rounding' do
@@ -17,14 +17,15 @@ class BacktestTest < ActiveSupport::TestCase
     backtest.backtest_trades.create!(ohlc: ohlcs(:atom20230101), action: :buy, volume: 1,
                                      reference_price: 100, price: 100, fee: '0.004', executed_at: Time.utc(2023, 1, 2))
 
-    assert_equal BigDecimal('0.004'), backtest.total_fees
+    assert_equal BigDecimal('0.004'), backtest.trade_performance.fees
 
     backtest.backtest_trades.create!(ohlc: ohlcs(:atom20230102), action: :sell, volume: 1,
                                      reference_price: 101, price: 101, fee: '0.004', executed_at: Time.utc(2023, 1, 3))
 
-    assert_equal BigDecimal('0.008'), backtest.total_fees
-    assert_equal BigDecimal('0.00008'), backtest.fee_percentage
-    assert_equal 0, backtest.total_slippage
+    report = backtest.trade_performance
+    assert_equal BigDecimal('0.008'), report.fees
+    assert_equal BigDecimal('0.00008'), report.capital_percentage(report.fees)
+    assert_equal 0, report.slippage
   end
 
   test 'execution costs include open purchases and sum exact price differences on both sides' do
@@ -34,15 +35,16 @@ class BacktestTest < ActiveSupport::TestCase
       reference_price: '100.00000000001', price: 102
     )
     assert_equal '100.00000000001'.to_d, buy.reload.reference_price
-    assert_equal '19.9999999999'.to_d, backtest.total_slippage
+    assert_equal '19.9999999999'.to_d, backtest.trade_performance.slippage
 
     sell = backtest.backtest_trades.create!(
       ohlc: ohlcs(:atom20230102), action: :sell, volume: 10, fee: 1, executed_at: Time.utc(2023, 1, 3),
       reference_price: 100, price: 98
     )
     assert_equal 20, sell.slippage_cost
-    assert_equal '39.9999999999'.to_d, backtest.total_slippage
-    assert_equal '41.9999999999'.to_d, backtest.total_execution_costs
+    report = backtest.trade_performance
+    assert_equal '39.9999999999'.to_d, report.slippage
+    assert_equal '41.9999999999'.to_d, report.execution_costs
   end
 
   test 'costs exclude other pairs and durations' do
@@ -53,10 +55,11 @@ class BacktestTest < ActiveSupport::TestCase
                                     executed_at: Time.utc(2023, 1, 1))
     end
 
-    assert_equal 0, backtests(:atom).total_fees
-    assert_equal 0, backtests(:atom).total_slippage
-    assert_nil backtests(:atom).trade_performance.open_position
-    assert_predicate backtests(:atom).trade_performance, :valid?
+    report = backtests(:atom).trade_performance
+    assert_equal 0, report.fees
+    assert_equal 0, report.slippage
+    assert_nil report.open_position
+    assert_predicate report, :valid?
   end
 
   test 'smoothed_trends, should retrun associated smoothed_trends' do

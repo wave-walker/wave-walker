@@ -9,6 +9,6 @@ class BacktestsController < ApplicationController
 
   def show
     @backtest = Backtest.find(params.extract_value(:id))
-    render locals: { report: @backtest.trade_performance }
+    render locals: { report: @backtest.trade_performance(page: params.permit(:page)[:page].to_i) }
   end
 end
