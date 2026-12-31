@@ -5,16 +5,16 @@ class Backtest
     EXECUTIONS_PER_PAGE = 100
 
     attr_reader :round_trips, :open_position, :wins, :losses, :break_even, :winning_profit, :total_losses,
-                :executions, :fees, :slippage, :page, :pages
+                :executions, :fees, :slippage
 
-    def initialize(trades, page: nil)
-      @page = @pages = 1
+    def initialize(trades, positions: 1..EXECUTIONS_PER_PAGE)
+      @positions = positions
       @round_trips = []
       @executions = []
       @wins = @losses = @break_even = 0
       @winning_profit = @total_losses = @fees = @slippage = 0.to_d
       @valid = true
-      read_pages(trades, page)
+      trades.each_with_index { |trade, index| record(trade, index + 1) }
     end
 
     def execution_costs = fees + slippage
@@ -29,25 +29,15 @@ class Backtest
 
     private
 
-    def read_pages(trades, requested_page)
-      trades.each_slice(EXECUTIONS_PER_PAGE).with_index(1) do |slice, number|
-        @pages = number
-        unless page == requested_page && number > page
-          @page = number
-          @executions = slice
-          round_trips.clear
-        end
-        slice.each { |trade| record(trade) }
-      end
-    end
-
-    def record(trade)
+    def record(trade, position)
+      visible = @positions.cover?(position)
+      executions << trade if visible
       @fees += trade.fee
       @slippage += trade.slippage_cost
       @valid &&= consistent?(trade)
       return unless valid?
 
-      trade.buy? ? @open_position = trade : close_position(trade)
+      trade.buy? ? @open_position = trade : close_position(trade, visible)
     end
 
     def consistent?(trade)
@@ -57,9 +47,9 @@ class Backtest
       trade.sell? && open_position&.volume == trade.volume
     end
 
-    def close_position(sale)
+    def close_position(sale, visible)
       trip = RoundTrip.new(open_position, sale)
-      round_trips << trip if page == pages
+      round_trips << trip if visible
       @open_position = nil
       classify(trip.profit)
     end

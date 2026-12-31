@@ -8,3 +8,30 @@ html[aria-busy=true]::before {
 .asset-pair-chart-component {
   height: 75vh;
 }
+
+nav.pagy {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: calc(var(--pico-spacing) / 4);
+  margin-block: var(--pico-spacing);
+}
+
+nav.pagy a {
+  margin: 0;
+  padding: calc(var(--pico-spacing) / 2);
+  min-width: 2.5rem;
+  text-align: center;
+  border-radius: var(--pico-border-radius);
+}
+
+nav.pagy [aria-disabled="true"] {
+  color: var(--pico-muted-color);
+  text-decoration: none;
+  cursor: default;
+}
+
+nav.pagy [aria-current="page"] {
+  background: var(--pico-primary-background);
+  color: var(--pico-primary-inverse);
+  font-weight: bold;
+}

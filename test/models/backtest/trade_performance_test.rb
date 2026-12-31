@@ -62,12 +62,22 @@ class TradePerformanceTest < ActiveSupport::TestCase
 
   test 'the report retains only the selected page and totals every round trip' do
     trades = [trade(:buy, 99), trade(:sell, 110)] * 51
-    result = report(*trades)
+    result = Backtest::TradePerformance.new(trades, positions: 101..102)
 
     assert_equal 51, result.closed
     assert_equal 1, result.round_trips.size
     assert_equal trades.last(2), result.executions
     assert_equal 510, result.net_profit
+  end
+
+  test 'the middle page contains only its executions and completed trades' do
+    trades = (1..101).flat_map { |profit| [trade(:buy, 99), trade(:sell, 100 + profit)] }
+
+    result = Backtest::TradePerformance.new(trades, positions: 101..200)
+
+    assert_equal trades[100, 100], result.executions
+    assert_equal (51..100).to_a, result.round_trips.map(&:profit)
+    assert_equal 101, result.closed
   end
 
   test 'one-row batches pair by execution time then position across repeated reads' do

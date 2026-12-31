@@ -19,11 +19,10 @@ class BacktestLedgerTest < ActionDispatch::IntegrationTest
     assert_select 'table tbody tr', count: 3
     assert_select 'dd', text: '51'
     assert_includes response.body, 'Total trading fees: $102.00'
-    assert_select 'a', text: 'Older executions' do |links|
-      get links.first['href']
-    end
+
+    get backtest_path(backtest), params: { page: 1 }
+
     assert_select 'table tbody tr', count: 150
-    assert_select 'a', text: 'Newer executions'
     assert_includes response.body, 'Total trading fees: $102.00'
   end
 end

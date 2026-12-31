@@ -205,6 +205,10 @@ GEM
       racc (~> 1.4)
     nokogiri (1.19.7-x86_64-linux-gnu)
       racc (~> 1.4)
+    pagy (43.9.1)
+      json
+      uri
+      yaml
     parallel (2.3.0)
     parser (3.3.14.0)
       ast (~> 2.4.1)
@@ -372,6 +376,7 @@ GEM
     websocket-extensions (0.3.0)
     xpath (3.2.0)
       nokogiri (~> 1.8)
+    yaml (0.4.0)
     zeitwerk (2.8.3)
 
 PLATFORMS
@@ -391,6 +396,7 @@ DEPENDENCIES
   job-iteration
   mission_control-jobs
   mocha
+  pagy (~> 43.9)
   pg
   propshaft
   puma
